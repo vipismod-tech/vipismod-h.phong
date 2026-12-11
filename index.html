@@ -1,0 +1,3176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KABAN Cloud - Kho Lưu Trữ, Hỗ Trợ & Trò Chuyện Trực Tiếp</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(12px);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in {
+            animation: slideIn 0.22s ease-out forwards;
+        }
+        @keyframes pulseBar {
+            0%, 100% { height: 6px; }
+            50% { height: 18px; }
+        }
+        .eq-bar {
+            width: 3px;
+            border-radius: 9999px;
+            background-color: currentColor;
+            height: 6px;
+        }
+        .eq-playing .eq-bar:nth-child(1) { animation: pulseBar 0.7s ease-in-out infinite; }
+        .eq-playing .eq-bar:nth-child(2) { animation: pulseBar 0.5s ease-in-out 0.15s infinite; }
+        .eq-playing .eq-bar:nth-child(3) { animation: pulseBar 0.85s ease-in-out 0.3s infinite; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== THÔNG BÁO TOAST ==================== -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== GIAO DIỆN CHÍNH (AI CŨNG XEM ĐƯỢC FILE ADMIN UP) ==================== -->
+    <div id="dashboardView" class="flex-1 flex flex-col pb-28">
+        <!-- Header trên cùng -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <!-- Brand -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchMainTab('files')">
+                    <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg text-slate-900 tracking-tight">KABAN Cloud</span>
+                        <span class="hidden md:inline-block text-xs text-slate-400 ml-2 border-l border-slate-200 pl-2">Kho File Công Khai & Hỗ Trợ</span>
+                    </div>
+                </div>
+
+                <!-- Trình phát nhạc nền: Ngày Hôm Qua Cô Đơn -->
+                <div id="musicPlayerBox" class="flex items-center gap-2.5 bg-indigo-50/90 border border-indigo-200/80 px-3 py-1.5 rounded-2xl text-indigo-900 order-3 sm:order-2 w-full sm:w-auto justify-between sm:justify-start">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button id="musicToggleBtn" onclick="toggleBackgroundMusic()" title="Phát / Tạm dừng nhạc nền" class="w-8 h-8 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition-all shadow-sm">
+                            <i id="musicIcon" data-lucide="play" class="w-3.5 h-3.5 ml-0.5"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span id="eqVisualizer" class="inline-flex items-end gap-[2px] h-4 text-indigo-600">
+                                    <span class="eq-bar"></span>
+                                    <span class="eq-bar"></span>
+                                    <span class="eq-bar"></span>
+                                </span>
+                                <span class="text-xs font-bold text-indigo-950 truncate">Ngày Hôm Qua Cô Đơn</span>
+                            </div>
+                            <span id="musicStatusText" class="block text-[10px] text-indigo-600/80 font-medium">Nhạc nền • Bấm Play để nghe</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 pl-2 border-l border-indigo-200/70">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="0.35" oninput="updateMusicVolume(this.value)" title="Âm lượng nhạc nền" class="w-16 sm:w-20 accent-indigo-600 cursor-pointer">
+                        <button onclick="openMusicSourceModal()" title="Đổi file/link nhạc riêng" class="p-1.5 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-colors">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Khu vực Tài khoản (Khách chưa đăng nhập vs Đã đăng nhập) -->
+                <div class="flex items-center gap-2 sm:gap-2.5 order-2 sm:order-3">
+                    <!-- Khi CHƯA đăng nhập -->
+                    <div id="guestHeaderActions" class="flex items-center gap-2">
+                        <button onclick="openAuthModal('login')" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-full shadow-sm transition-all flex items-center gap-1.5">
+                            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                            <span>Đăng nhập</span>
+                        </button>
+                        <button onclick="openAuthModal('register')" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold rounded-full transition-all flex items-center gap-1.5">
+                            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Tạo tài khoản</span>
+                            <span class="sm:hidden">Đăng ký</span>
+                        </button>
+                    </div>
+
+                    <!-- Khi ĐÃ đăng nhập -->
+                    <div id="loggedInHeaderActions" class="hidden flex items-center gap-2 sm:gap-2.5">
+                        <button onclick="switchMainTab('account')" class="flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-full text-amber-900 transition-colors" title="Xem chi tiết số dư & tài khoản">
+                            <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+                            <span id="headerPoints" class="text-xs sm:text-sm font-extrabold">0</span>
+                            <span class="text-[11px] font-semibold text-amber-700">điểm</span>
+                        </button>
+
+                        <button onclick="switchMainTab('account')" class="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 px-2.5 py-1.5 rounded-full transition-colors">
+                            <div id="userAvatar" class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center uppercase">
+                                U
+                            </div>
+                            <div class="hidden md:flex items-center gap-1.5">
+                                <span id="currentUserName" class="text-sm font-semibold text-slate-700 max-w-[110px] truncate">user</span>
+                                <span id="roleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">
+                                    Thành viên
+                                </span>
+                            </div>
+                        </button>
+
+                        <button onclick="handleLogout()" title="Đăng xuất tài khoản" class="flex items-center gap-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-sm">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                            <span class="hidden sm:inline">Đăng xuất</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Nội dung chính -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- ==================== TAB 1: KHO LƯU TRỮ FILE CÔNG KHAI ==================== -->
+            <section id="filesSection" class="space-y-6">
+                <!-- Banner Kho File -->
+                <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-7 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute right-0 top-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                    <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        <div class="space-y-1.5">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Hiển thị công khai tất cả file Admin chia sẻ • Không cần mã
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-bold">Kho Lưu Trữ Tài Nguyên</h2>
+                            <p class="text-slate-300 text-sm max-w-2xl">
+                                Tất cả tệp tin và liên kết do Admin đăng tải đều hiển thị công khai tại đây. Tạo tài khoản nhận ngay <strong>+50 điểm</strong> hoặc làm nhiệm vụ ở mục <strong>Phần Thưởng</strong> để lấy link!
+                            </p>
+                        </div>
+
+                        <!-- Nút Upload của Admin -->
+                        <div id="adminFileActionPanel" class="hidden flex flex-wrap items-center gap-3 shrink-0">
+                            <button onclick="openUploadModal()" class="px-4 py-3 bg-indigo-500 hover:bg-indigo-400 active:scale-[0.98] text-white font-semibold rounded-2xl shadow-lg shadow-indigo-950/50 transition-all flex items-center gap-2 text-sm">
+                                <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                                <span>Up File / Link Mới</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thanh tìm kiếm & Bộ lọc -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-2 flex-1 max-w-lg">
+                        <div class="relative flex-1">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="searchInput" oninput="renderFiles()" placeholder="Tìm kiếm tên file, mô tả..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+                        </div>
+                        <button onclick="manualRefreshSharedData()" title="Làm mới danh sách file từ Admin" class="px-3.5 py-2.5 bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 border border-slate-200 rounded-xl text-xs font-semibold shadow-sm flex items-center gap-1.5 shrink-0 transition-all">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            <span class="hidden md:inline">Làm mới</span>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                        <button onclick="setFilter('all')" data-filter="all" class="filter-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition-all">
+                            Tất cả
+                        </button>
+                        <button onclick="setFilter('document')" data-filter="document" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                            Tài liệu
+                        </button>
+                        <button onclick="setFilter('media')" data-filter="media" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                            Ảnh / Video
+                        </button>
+                        <button onclick="setFilter('archive')" data-filter="archive" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                            Phần mềm / Nén
+                        </button>
+                        <button onclick="setFilter('link')" data-filter="link" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all">
+                            Link chia sẻ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lưới hiển thị File công khai -->
+                <div id="filesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+                <!-- Trạng thái trống -->
+                <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="folder-open" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">Không tìm thấy tệp tin nào</h3>
+                    <p class="text-slate-500 text-sm mt-1 max-w-md mx-auto">Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc danh mục.</p>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: PHẦN THƯỞNG (+50 ĐIỂM) ==================== -->
+            <section id="rewardsSection" class="hidden space-y-6">
+                <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 rounded-3xl p-6 sm:p-7 text-slate-950 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start sm:items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-white/30 backdrop-blur-sm text-slate-950 flex items-center justify-center shrink-0 shadow-inner">
+                            <i data-lucide="trophy" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-extrabold text-xl sm:text-2xl">Nhiệm Vụ Link Phần Thưởng</h2>
+                            <p class="text-xs sm:text-sm text-slate-900/90 mt-1 font-medium">
+                                Mở link nhiệm vụ của Admin, thực hiện xong và xác nhận hoàn thành để nhận ngay <strong>+50 điểm</strong> cho mỗi link!
+                            </p>
+                        </div>
+                    </div>
+                    <button id="btnAddRewardInline" onclick="openAddRewardModal()" class="hidden px-4 py-3 bg-slate-950 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-2xl shadow-md shrink-0 flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Thêm Link Phần Thưởng</span>
+                    </button>
+                </div>
+
+                <div id="rewardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+                <div id="rewardsEmptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-dashed border-slate-300">
+                    <div class="w-16 h-16 bg-amber-50 text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="gift" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">Chưa có link phần thưởng nào</h3>
+                    <p class="text-slate-500 text-sm mt-1">Admin có thể tạo link phần thưởng mới để thành viên hoàn thành nhận 50 điểm.</p>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: HỖ TRỢ & LIÊN HỆ ADMIN (NÚT Ở DƯỚI) ==================== -->
+            <section id="supportSection" class="hidden max-w-3xl mx-auto space-y-6 animate-slide-in">
+                <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shrink-0">
+                            <i data-lucide="headset" class="w-7 h-7 text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold">Trung Tâm Hỗ Trợ & Liên Hệ</h2>
+                            <p class="text-indigo-100 text-xs sm:text-sm mt-1">
+                                Cần hỗ trợ về tài khoản, điểm thưởng hoặc báo lỗi link? Liên hệ trực tiếp qua các kênh chính thức dưới đây hoặc nhắn tin ngay trên web!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2 Kênh hỗ trợ chính thức: TikTok & Discord -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Mục 1: Trang TikTok (h.phongkkk123) -->
+                    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-5">
+                        <div class="flex items-start gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-950 text-white flex items-center justify-center shrink-0 shadow-md">
+                                <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 mb-1">
+                                    1. Trang TikTok
+                                </span>
+                                <h3 class="text-lg font-extrabold text-slate-900 truncate">@h.phongkkk123</h3>
+                                <p class="text-xs text-slate-500 mt-1">Theo dõi & nhắn tin hỗ trợ trực tiếp qua kênh TikTok chính thức.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span class="text-xs font-mono font-bold text-slate-800 select-all">h.phongkkk123</span>
+                            <button onclick="copyPlainText('h.phongkkk123', 'Đã sao chép ID TikTok: h.phongkkk123')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1 transition-all">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Sao chép</span>
+                            </button>
+                        </div>
+
+                        <a href="https://www.tiktok.com/@h.phongkkk123" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 bg-slate-950 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                            <span>Mở Trang TikTok (h.phongkkk123)</span>
+                        </a>
+                    </div>
+
+                    <!-- Mục 2: Discord (kinkk) -->
+                    <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-5">
+                        <div class="flex items-start gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-[#5865F2] text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-200">
+                                <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#5865F2] mb-1">
+                                    2. Discord
+                                </span>
+                                <h3 class="text-lg font-extrabold text-slate-900 truncate">kinkk</h3>
+                                <p class="text-xs text-slate-500 mt-1">Kết bạn hoặc nhắn tin hỗ trợ nhanh qua Discord của Admin.</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span class="text-xs font-mono font-bold text-slate-800 select-all">kinkk</span>
+                            <button onclick="copyPlainText('kinkk', 'Đã sao chép tên Discord: kinkk')" class="px-2.5 py-1 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 flex items-center gap-1 transition-all">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>Sao chép</span>
+                            </button>
+                        </div>
+
+                        <a href="https://discord.com/app" target="_blank" rel="noopener noreferrer" onclick="copyPlainText('kinkk', 'Đã sao chép Discord ID (kinkk) & đang mở Discord...')" class="w-full py-3 px-4 bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="external-link" class="w-4 h-4"></i>
+                            <span>Mở Discord (kinkk)</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Khung mở nhanh Trò chuyện trực tiếp ngay trên web -->
+                <div class="bg-white rounded-3xl border border-indigo-200/80 p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="messages-square" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Trò chuyện trực tiếp ngay trên Web</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Nhắn tin trực tiếp với Admin và các thành viên khác ngay tại phòng chat của trang web.</p>
+                        </div>
+                    </div>
+                    <button onclick="openLiveChatDrawer()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md shadow-indigo-200 shrink-0 flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        <span>Mở Phòng Chat Ngay</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: THÔNG TIN TÀI KHOẢN (NÚT Ở DƯỚI) ==================== -->
+            <section id="accountSection" class="hidden max-w-3xl mx-auto space-y-6 animate-slide-in">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 p-6 sm:p-8 text-white">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div id="accBigAvatar" class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-2xl font-extrabold uppercase shadow-inner">
+                                    U
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h2 id="accUsername" class="text-2xl font-bold tracking-tight">username</h2>
+                                        <span id="accRoleBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white">
+                                            Thành viên
+                                        </span>
+                                    </div>
+                                    <p id="accCreatedAt" class="text-indigo-100 text-xs mt-1">Ngày tham gia: --/--/----</p>
+                                </div>
+                            </div>
+
+                            <button onclick="handleLogout()" class="px-4 py-2.5 bg-white/15 hover:bg-rose-500 text-white text-xs sm:text-sm font-semibold rounded-xl border border-white/25 transition-all flex items-center justify-center gap-2 self-start sm:self-center">
+                                <i data-lucide="log-out" class="w-4 h-4"></i>
+                                <span>Đăng xuất</span>
+                            </button>
+                        </div>
+
+                        <!-- Khung Số dư điểm -->
+                        <div class="mt-6 pt-6 border-t border-white/15 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 sm:col-span-2 border border-amber-300/30">
+                                <div class="flex items-center gap-2 text-amber-200 text-xs font-semibold uppercase tracking-wider">
+                                    <i data-lucide="coins" class="w-4 h-4"></i>
+                                    <span>Số dư điểm hiện tại</span>
+                                </div>
+                                <div class="mt-1.5 flex items-baseline gap-2">
+                                    <span id="accBalancePoints" class="text-3xl sm:text-4xl font-extrabold text-amber-300 tracking-tight">0</span>
+                                    <span class="text-sm font-semibold text-amber-100">điểm</span>
+                                </div>
+                                <p id="accPointPolicyNote" class="text-[11px] text-indigo-100 mt-1">
+                                    Tặng +50 điểm khi tạo tài khoản • Làm link phần thưởng nhận +50 điểm.
+                                </p>
+                            </div>
+
+                            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 flex flex-col justify-between">
+                                <span class="text-indigo-200 text-xs font-semibold">Thống kê hoạt động</span>
+                                <div class="mt-2 space-y-1 text-xs">
+                                    <div class="flex justify-between">
+                                        <span class="text-indigo-100">Link đã mở:</span>
+                                        <strong id="accUnlockedCount">0</strong>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-indigo-100">Thưởng đã nhận:</span>
+                                        <strong id="accClaimedCount">0</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lịch sử biến động điểm -->
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                                <i data-lucide="history" class="w-4 h-4 text-indigo-600"></i>
+                                <span>Lịch sử biến động điểm</span>
+                            </h3>
+                            <span class="text-xs text-slate-400">Gần nhất</span>
+                        </div>
+                        <div id="pointHistoryList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 5: ADMIN PANEL (CHỈ ADMIN MỚI THẤY) ==================== -->
+            <section id="adminPanelSection" class="hidden space-y-6 animate-slide-in">
+                <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-7 text-white shadow-lg">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold mb-2">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                                <span>Khu Vực Quản Trị Viên (Admin Only)</span>
+                            </div>
+                            <h2 class="text-2xl font-bold">Bảng Điều Khiển Admin Panel</h2>
+                            <p class="text-slate-300 text-xs sm:text-sm mt-1">
+                                Quản lý toàn bộ tài khoản thành viên, xem số dư, chọn nhiều tài khoản để cộng/trừ điểm hoặc xóa tài khoản.
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button onclick="refreshAdminMembersList(true)" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition-all">
+                                <i data-lucide="users" class="w-4 h-4"></i>
+                                <span>Xem tài khoản thành viên</span>
+                            </button>
+                            <button onclick="openUploadModal()" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold rounded-xl border border-white/15 flex items-center gap-2 transition-all">
+                                <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                                <span>Up File/Link</span>
+                            </button>
+                            <button onclick="openAddRewardModal()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold rounded-xl flex items-center gap-2 transition-all">
+                                <i data-lucide="gift" class="w-4 h-4"></i>
+                                <span>Thêm Thưởng</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+                        <div class="bg-white/5 rounded-2xl p-3.5">
+                            <div class="text-slate-400 text-xs">Tổng thành viên</div>
+                            <div id="adminStatTotalMembers" class="text-xl font-extrabold text-white mt-0.5">0</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-3.5">
+                            <div class="text-slate-400 text-xs">Đang chọn</div>
+                            <div id="adminStatSelectedCount" class="text-xl font-extrabold text-indigo-300 mt-0.5">0</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-3.5">
+                            <div class="text-slate-400 text-xs">Tổng File / Link</div>
+                            <div id="adminStatTotalFiles" class="text-xl font-extrabold text-sky-300 mt-0.5">0</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-3.5">
+                            <div class="text-slate-400 text-xs">Số dư Admin</div>
+                            <div class="text-lg font-extrabold text-amber-300 mt-0.5">1.000.000.000</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thanh công cụ thao tác hàng loạt trên các thành viên được chọn -->
+                <div class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-3 flex-1">
+                            <div class="relative flex-1 min-w-[200px] max-w-xs">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                    <i data-lucide="search" class="w-4 h-4"></i>
+                                </span>
+                                <input type="text" id="adminMemberSearch" oninput="renderAdminMembersTable()" placeholder="Tìm tên thành viên..." 
+                                    class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+
+                            <label class="inline-flex items-center gap-2 px-3 py-2 bg-slate-100 hover:bg-slate-200/70 rounded-xl cursor-pointer text-xs font-semibold text-slate-700 select-none">
+                                <input type="checkbox" id="selectAllMembersCheckbox" onchange="toggleSelectAllMembers(this.checked)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                <span>Chọn tất cả thành viên</span>
+                            </label>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-2 rounded-2xl border border-slate-200">
+                            <input type="number" id="bulkPointsAmount" min="1" value="50" placeholder="Số điểm" 
+                                class="w-24 px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+                            <button onclick="applyBulkPoints('add')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                                <span>Cộng điểm</span>
+                            </button>
+
+                            <button onclick="applyBulkPoints('sub')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                                <i data-lucide="minus-circle" class="w-3.5 h-3.5"></i>
+                                <span>Trừ điểm</span>
+                            </button>
+
+                            <button onclick="confirmBulkDeleteMembers()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition-all">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Xóa đã chọn</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3.5 px-4 w-12 text-center">Chọn</th>
+                                    <th class="py-3.5 px-4">Tài khoản</th>
+                                    <th class="py-3.5 px-4">Số dư điểm</th>
+                                    <th class="py-3.5 px-4 hidden md:table-cell">Ngày tạo</th>
+                                    <th class="py-3.5 px-4 text-right">Thao tác nhanh</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminMembersTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="adminNoMembersState" class="hidden text-center py-10 text-slate-500 text-sm">
+                        Chưa có tài khoản thành viên nào được tạo.
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== NÚT TRÒ CHUYỆN TRỰC TIẾP NỔI TRÊN WEB ==================== -->
+        <button id="floatingLiveChatBtn" onclick="toggleLiveChatDrawer()" title="Trò chuyện trực tiếp trên web"
+            class="fixed bottom-24 right-4 sm:right-6 z-40 flex items-center gap-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-95 text-white px-4 py-3 rounded-full shadow-xl shadow-indigo-500/30 border border-white/20 transition-all">
+            <span class="relative flex h-3 w-3">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-400"></span>
+            </span>
+            <i data-lucide="message-circle" class="w-5 h-5"></i>
+            <span class="text-xs sm:text-sm font-bold">Trò chuyện trực tiếp</span>
+            <span id="liveChatUnreadBadge" class="hidden text-[11px] font-extrabold bg-rose-500 text-white px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <!-- ==================== CỬA SỔ TRÒ CHUYỆN TRỰC TIẾP TRÊN WEB (LIVE CHAT DRAWER) ==================== -->
+        <div id="liveChatDrawer" class="fixed bottom-24 right-4 sm:right-6 z-50 hidden w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-slide-in" style="max-height: 70vh;">
+            <!-- Header Chat -->
+            <div class="px-4 py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                        <i data-lucide="messages-square" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm leading-tight">Trò Chuyện Trực Tiếp</h3>
+                        <p class="text-[11px] text-indigo-100 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span>Kênh chat chung Admin & Thành viên</span>
+                        </p>
+                    </div>
+                </div>
+                <button onclick="closeLiveChatDrawer()" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center transition-colors">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Danh sách tin nhắn -->
+            <div id="liveChatMessagesList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/80 min-h-[260px]"></div>
+
+            <!-- Form gửi tin nhắn -->
+            <form onsubmit="handleSendLiveChatMessage(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0">
+                <input type="text" id="liveChatInput" maxlength="300" placeholder="Nhập tin nhắn trò chuyện..." 
+                    class="flex-1 px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                <button type="submit" class="p-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm transition-all shrink-0" title="Gửi tin nhắn">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- ==================== THANH ĐIỀU HƯỚNG DƯỚI CÙNG (BOTTOM DOCK NAVIGATION) ==================== -->
+        <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+            <div id="bottomNavContainer" class="max-w-2xl mx-auto px-2 py-2 grid grid-cols-4 gap-1">
+                <!-- Nút 1: Kho File -->
+                <button id="navBtnFiles" onclick="switchMainTab('files')" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-2xl bg-indigo-50 text-indigo-600 font-bold transition-all">
+                    <div class="relative">
+                        <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+                        <span id="navBadgeFiles" class="absolute -top-1.5 -right-3 text-[10px] font-extrabold px-1.5 rounded-full bg-indigo-600 text-white">0</span>
+                    </div>
+                    <span class="text-[11px] mt-1">Kho File</span>
+                </button>
+
+                <!-- Nút 2: Phần Thưởng -->
+                <button id="navBtnRewards" onclick="switchMainTab('rewards')" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-2xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-semibold transition-all">
+                    <div class="relative">
+                        <i data-lucide="gift" class="w-5 h-5"></i>
+                        <span id="navBadgeRewards" class="absolute -top-1.5 -right-3 text-[10px] font-extrabold px-1.5 rounded-full bg-amber-500 text-slate-950">0</span>
+                    </div>
+                    <span class="text-[11px] mt-1">Phần Thưởng</span>
+                </button>
+
+                <!-- Nút 3: Hỗ Trợ (TikTok h.phongkkk123 & Discord kinkk) -->
+                <button id="navBtnSupport" onclick="switchMainTab('support')" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-2xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-semibold transition-all">
+                    <i data-lucide="headset" class="w-5 h-5"></i>
+                    <span class="text-[11px] mt-1">Hỗ Trợ</span>
+                </button>
+
+                <!-- Nút 4: Tài Khoản -->
+                <button id="navBtnAccount" onclick="switchMainTab('account')" class="flex flex-col items-center justify-center py-2 px-1.5 rounded-2xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-semibold transition-all">
+                    <i data-lucide="user-circle" class="w-5 h-5"></i>
+                    <span class="text-[11px] mt-1">Tài Khoản</span>
+                </button>
+
+                <!-- Nút 5: Admin Panel (CHỈ HIỂN THỊ KHI TÀI KHOẢN LÀ ADMIN) -->
+                <button id="navBtnAdminPanel" onclick="switchMainTab('admin')" class="hidden flex-col items-center justify-center py-2 px-1.5 rounded-2xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 font-semibold transition-all">
+                    <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                    <span class="text-[11px] mt-1">Admin Panel</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== MODAL ĐĂNG NHẬP / TẠO TÀI KHOẢN ==================== -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm">
+        <div class="w-full max-w-md glass-panel rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden animate-slide-in relative">
+            <button onclick="closeAuthModal()" class="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="bg-gradient-to-r from-indigo-600 to-blue-600 p-6 text-center text-white relative overflow-hidden">
+                <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-2.5 shadow-inner">
+                    <i data-lucide="cloud-upload" class="w-6 h-6 text-white"></i>
+                </div>
+                <h2 class="text-xl font-bold tracking-tight">KABAN Cloud</h2>
+                <p id="authModalSubtitle" class="text-indigo-100 text-xs mt-1">Đăng nhập hoặc tạo tài khoản để nhận điểm & lấy link</p>
+            </div>
+
+            <div class="p-6">
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+                    <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all">
+                        Đăng nhập
+                    </button>
+                    <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+                        Tạo tài khoản
+                    </button>
+                </div>
+
+                <!-- FORM ĐĂNG NHẬP -->
+                <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên đăng nhập</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="loginUsername" required placeholder="Nhập tên đăng nhập..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu..." 
+                                class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                            <button type="button" onclick="togglePasswordVisibility('loginPassword', 'loginEyeIcon')" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                <i id="loginEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="inline-flex items-center cursor-pointer select-none group">
+                            <input type="checkbox" id="rememberMe" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                            <span class="ml-2 text-sm text-slate-600 group-hover:text-slate-900 font-medium">Ghi nhớ đăng nhập</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2 mt-2">
+                        <span>Đăng nhập</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- FORM TẠO TÀI KHOẢN -->
+                <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên tài khoản mới</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="regUsername" required minlength="3" placeholder="Ví dụ: thanhvien01" 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="key-round" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="regPassword" required minlength="4" placeholder="Tối thiểu 4 ký tự..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Xác nhận mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i data-lucide="check-check" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="regConfirmPassword" required minlength="4" placeholder="Nhập lại mật khẩu..." 
+                                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200/80 rounded-xl p-3 text-xs text-amber-800 flex items-center gap-2.5">
+                        <i data-lucide="gift" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                        <span>Tài khoản mới tạo lần đầu sẽ được tặng ngay <strong>+50 điểm</strong> khởi đầu!</span>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2 mt-2">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        <span>Tạo tài khoản & Nhận 50 điểm</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CHỈNH ĐIỂM CỦA LINK (CHỈ ADMIN THẤY) ==================== -->
+    <div id="editLinkCostModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
+                    <span>Chỉnh Giá Điểm Lấy Link</span>
+                </div>
+                <button onclick="closeEditLinkCostModal()" class="w-8 h-8 rounded-lg hover:bg-white/15 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveLinkCostChange(event)" class="p-6 space-y-4">
+                <div>
+                    <p class="text-xs text-slate-500">Tệp / Liên kết đang chỉnh:</p>
+                    <p id="editCostFileName" class="font-bold text-slate-900 text-sm mt-0.5 line-clamp-2">Tên file</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Số điểm cần để lấy link</label>
+                    <input type="number" id="editCostInput" min="0" step="1" required 
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="document.getElementById('editCostInput').value=0" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200">0đ (Free)</button>
+                        <button type="button" onclick="document.getElementById('editCostInput').value=10" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200">10đ</button>
+                        <button type="button" onclick="document.getElementById('editCostInput').value=20" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200">20đ</button>
+                        <button type="button" onclick="document.getElementById('editCostInput').value=50" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200">50đ</button>
+                        <button type="button" onclick="document.getElementById('editCostInput').value=100" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200">100đ</button>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeEditLinkCostModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-md shadow-indigo-200">
+                        Lưu mức điểm
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL CỘNG/TRỪ ĐIỂM RIÊNG TỪNG THÀNH VIÊN (ADMIN) ==================== -->
+    <div id="singleMemberPointsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i data-lucide="user-cog" class="w-4 h-4"></i>
+                    <span>Điều Chỉnh Điểm Thành Viên</span>
+                </div>
+                <button onclick="closeSingleMemberPointsModal()" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-500">Thành viên</div>
+                        <div id="singleMemberName" class="font-bold text-slate-900 text-base">user</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-500">Số dư hiện tại</div>
+                        <div id="singleMemberBalance" class="font-extrabold text-amber-600 text-base">0 điểm</div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Nhập số điểm muốn cộng hoặc trừ</label>
+                    <input type="number" id="singleMemberDeltaInput" min="1" value="50" 
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button onclick="executeSingleMemberPointChange('add')" class="py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Cộng điểm</span>
+                    </button>
+                    <button onclick="executeSingleMemberPointChange('sub')" class="py-3 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="minus" class="w-4 h-4"></i>
+                        <span>Trừ điểm</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL UPLOAD FILE / THÊM LINK KHO (CHỈ ADMIN) ==================== -->
+    <div id="uploadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-800">Đăng tải File / Link lên Kho Công Khai</h3>
+                </div>
+                <button onclick="closeUploadModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+                    <button type="button" id="modeLocalBtn" onclick="switchUploadMode('local')" class="py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="hard-drive" class="w-4 h-4"></i> Tải file từ máy
+                    </button>
+                    <button type="button" id="modeLinkBtn" onclick="switchUploadMode('link')" class="py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="link" class="w-4 h-4"></i> Gắn Link chia sẻ
+                    </button>
+                </div>
+
+                <!-- Form tải file từ máy -->
+                <form id="localUploadForm" onsubmit="handleLocalFileUpload(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Chọn tệp từ thiết bị *</label>
+                        <div onclick="document.getElementById('fileInput').click()" class="border-2 border-dashed border-indigo-200 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50/80 rounded-2xl p-5 text-center cursor-pointer transition-all">
+                            <input type="file" id="fileInput" class="hidden" onchange="onFileSelected(event)">
+                            <div class="w-11 h-11 bg-white rounded-xl shadow-sm text-indigo-600 flex items-center justify-center mx-auto mb-2">
+                                <i data-lucide="file-up" class="w-5 h-5"></i>
+                            </div>
+                            <p id="selectedFileName" class="text-sm font-semibold text-slate-700">Nhấn để chọn file</p>
+                            <p id="selectedFileMeta" class="text-xs text-slate-400 mt-1">Tối đa 50MB</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên hiển thị</label>
+                            <input type="text" id="localCustomName" placeholder="Tự lấy tên file nếu trống..." 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Điểm lấy link</label>
+                            <input type="number" id="localPointCost" min="0" value="10" required 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mô tả ngắn</label>
+                        <input type="text" id="localDescription" placeholder="Mô tả nội dung file..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                        <button type="submit" id="btnSubmitLocal" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-200 flex items-center gap-2">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Đăng lên kho
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Form gắn Link chia sẻ -->
+                <form id="linkUploadForm" onsubmit="handleLinkUpload(event)" class="space-y-4 hidden">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên File / Tài nguyên *</label>
+                            <input type="text" id="linkFileName" required placeholder="Ví dụ: Bộ tài liệu VIP..." 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Điểm lấy link</label>
+                            <input type="number" id="linkPointCost" min="0" value="10" required 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Đường dẫn URL đích *</label>
+                        <input type="url" id="linkFileUrl" required placeholder="https://..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Phân loại</label>
+                            <select id="linkCategory" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                                <option value="link">Link chia sẻ</option>
+                                <option value="document">Tài liệu</option>
+                                <option value="archive">Phần mềm / Nén</option>
+                                <option value="media">Ảnh / Video</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Dung lượng</label>
+                            <input type="text" id="linkFileSize" placeholder="Ví dụ: 25 MB" 
+                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Mô tả ngắn</label>
+                        <input type="text" id="linkDescription" placeholder="Ghi chú thêm cho người dùng..." 
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                        <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-emerald-200 flex items-center gap-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Lưu vào kho
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL THÊM LINK PHẦN THƯỞNG (CHỈ ADMIN) ==================== -->
+    <div id="addRewardModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5 text-amber-950">
+                    <i data-lucide="gift" class="w-5 h-5 text-amber-600"></i>
+                    <h3 class="font-bold">Tạo Link Phần Thưởng (+50 điểm)</h3>
+                </div>
+                <button onclick="closeAddRewardModal()" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-amber-100 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleAddReward(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Tên nhiệm vụ / Link thưởng *</label>
+                    <input type="text" id="rewardTitle" required placeholder="Ví dụ: Truy cập trang đối tác & xem thông tin" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Đường dẫn URL phần thưởng *</label>
+                    <input type="url" id="rewardUrl" required placeholder="https://..." 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Hướng dẫn hoàn thành</label>
+                    <input type="text" id="rewardDesc" placeholder="Ví dụ: Mở link, xem nội dung và bấm Xác nhận nhận 50 điểm" 
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                </div>
+
+                <div class="bg-amber-50 text-amber-800 text-xs p-3 rounded-xl border border-amber-200/80">
+                    Mỗi link phần thưởng khi thành viên làm xong sẽ nhận <strong>+50 điểm</strong>.
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeAddRewardModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm rounded-xl shadow-md shadow-amber-200 flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Đăng phần thưởng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LẤY LINK KHO ==================== -->
+    <div id="getLinkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="link" class="w-4 h-4"></i>
+                    <h3 class="font-bold">Liên kết chia sẻ đã mở khóa</h3>
+                </div>
+                <button onclick="closeGetLinkModal()" class="w-8 h-8 rounded-lg text-white/80 hover:text-white hover:bg-white/20 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="flex items-start gap-3.5 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80">
+                    <div id="modalFileIcon" class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="file" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h4 id="modalFileName" class="font-bold text-slate-900 text-sm sm:text-base break-words">Tên file</h4>
+                        <p id="modalFileMeta" class="text-xs text-slate-500 mt-1">Thông tin tệp</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Đường dẫn liên kết của Admin</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="shareLinkInput" readonly 
+                            class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-xs sm:text-sm font-mono text-slate-700 focus:outline-none select-all">
+                        <button onclick="copyShareLink()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-xl shrink-0 transition-all flex items-center gap-1.5">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="imagePreviewBox" class="hidden rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 max-h-52 flex items-center justify-center">
+                    <img id="imagePreviewEl" src="" alt="Preview" class="max-h-52 w-auto object-contain">
+                </div>
+
+                <div class="pt-1 flex flex-col sm:flex-row gap-3">
+                    <button onclick="executeOpenTargetLink()" class="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span id="btnOpenDirectText">Dẫn tới Link ngay</span>
+                    </button>
+                    <button onclick="closeGetLinkModal()" class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition-all">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LÀM LINK PHẦN THƯỞNG (+50 ĐIỂM) ==================== -->
+    <div id="rewardTaskModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-amber-500 text-slate-950 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold">
+                    <i data-lucide="gift" class="w-5 h-5"></i>
+                    <span>Nhiệm vụ Link Phần Thưởng</span>
+                </div>
+                <button onclick="closeRewardTaskModal()" class="w-8 h-8 rounded-lg hover:bg-black/10 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <div>
+                    <h4 id="taskRewardTitle" class="font-bold text-slate-900 text-base">Tên phần thưởng</h4>
+                    <p id="taskRewardDesc" class="text-xs text-slate-500 mt-1">Mô tả nhiệm vụ</p>
+                </div>
+
+                <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                    <p class="text-xs font-semibold text-slate-700">Bước 1: Mở link phần thưởng bên dưới</p>
+                    <button onclick="openRewardExternalLink()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl flex items-center justify-center gap-2">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>Mở Link Phần Thưởng</span>
+                    </button>
+                </div>
+
+                <div class="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
+                    <p class="text-xs font-semibold text-emerald-900">Bước 2: Sau khi làm xong link, bấm nhận thưởng</p>
+                    <button id="btnClaimRewardPoints" onclick="claimRewardPoints()" disabled class="w-full py-3 px-4 bg-emerald-600 disabled:bg-slate-300 disabled:text-slate-500 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="coins" class="w-4 h-4"></i>
+                        <span id="claimRewardBtnText">Mở link trước để xác nhận (+50 điểm)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL TÙY CHỈNH NGUỒN NHẠC NỀN ==================== -->
+    <div id="musicSourceModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-slide-in">
+            <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm sm:text-base">
+                    <i data-lucide="music" class="w-4 h-4"></i>
+                    <span>Nhạc nền: Ngày Hôm Qua Cô Đơn</span>
+                </div>
+                <button onclick="closeMusicSourceModal()" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Trình phát đang dùng giai điệu nền êm dịu tích hợp sẵn cho <strong>"Ngày Hôm Qua Cô Đơn"</strong>. Bạn cũng có thể chọn file nhạc MP3/audio từ máy hoặc dán link nhạc trực tiếp.
+                </p>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Chọn file nhạc từ máy</label>
+                    <input type="file" id="customAudioFile" accept="audio/*" onchange="handleCustomAudioFile(event)" 
+                        class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Hoặc dán link file nhạc (MP3/OGG)</label>
+                    <div class="flex gap-2">
+                        <input type="url" id="customAudioUrl" placeholder="https://.../ngay-hom-qua-co-don.mp3" 
+                            class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button onclick="applyCustomAudioUrl()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl">Áp dụng</button>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-between border-t border-slate-100">
+                    <button onclick="resetToSynthMelody()" class="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>Dùng lại giai điệu tích hợp sẵn</span>
+                    </button>
+                    <button onclick="closeMusicSourceModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL XÁC NHẬN XÓA CHUNG ==================== -->
+    <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center animate-slide-in">
+            <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="trash-2" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Xác nhận xóa?</h3>
+            <p id="deleteConfirmText" class="text-sm text-slate-500 mt-1.5">Dữ liệu này sẽ bị xóa vĩnh viễn.</p>
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="closeDeleteModal()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm">Hủy</button>
+                <button onclick="executeDeleteItem()" class="py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm shadow-md shadow-rose-200">Xóa ngay</button>
+            </div>
+        </div>
+    </div>
+
+    <audio id="htmlAudioPlayer" loop></audio>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // ==========================================
+        // 1. CẤU HÌNH HỆ THỐNG & KHO DỮ LIỆU CÔNG KHAI
+        // ==========================================
+        const STORAGE_KEYS = {
+            USERS: 'kaban_cloud_users_v3',
+            FILES: 'kaban_shared_files_public_v1',
+            REWARDS: 'kaban_shared_rewards_public_v1',
+            CHAT: 'kaban_live_chat_messages_v1',
+            SESSION_LOCAL: 'kaban_cloud_auth_local_v3',
+            SESSION_TEMP: 'kaban_cloud_auth_session_v3'
+        };
+
+        const LEGACY_FILE_KEYS = ['kaban_shared_files_v2', 'kaban_cloud_files_v3', 'kaban_cloud_files_v2'];
+        const LEGACY_REWARD_KEYS = ['kaban_shared_rewards_v2', 'kaban_cloud_rewards_v3', 'kaban_cloud_rewards_v2'];
+
+        const ADMIN_INITIAL_POINTS = 1000000000;
+        const NEW_USER_BONUS_POINTS = 50;
+        const REWARD_LINK_POINTS = 50;
+        const DEFAULT_LINK_COST = 10;
+
+        const SAMPLE_FILES = [
+            {
+                id: 'sample_1',
+                name: 'Tài liệu hướng dẫn sử dụng KABAN Cloud.pdf',
+                type: 'link',
+                category: 'document',
+                size: '2.4 MB',
+                pointCost: 10,
+                url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+                description: 'Tài liệu hướng dẫn chi tiết cách kiếm điểm thưởng và lấy link chia sẻ.',
+                uploadedBy: 'admin',
+                createdAt: 'Hôm nay, 09:00'
+            },
+            {
+                id: 'sample_2',
+                name: 'Bộ công cụ lập trình & Source Code mẫu',
+                type: 'link',
+                category: 'archive',
+                size: '18.5 MB',
+                pointCost: 10,
+                url: 'https://github.com',
+                description: 'Kho mã nguồn mở và tài nguyên phát triển ứng dụng web do Admin chia sẻ.',
+                uploadedBy: 'admin',
+                createdAt: 'Hôm nay, 09:15'
+            },
+            {
+                id: 'sample_3',
+                name: 'Hình nền 4K Minimalist Workspace',
+                type: 'link',
+                category: 'media',
+                size: '4.1 MB',
+                pointCost: 10,
+                url: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=80',
+                description: 'Ảnh độ phân giải cao dành cho góc làm việc của lập trình viên.',
+                uploadedBy: 'admin',
+                createdAt: 'Hôm nay, 09:30'
+            }
+        ];
+
+        const SAMPLE_REWARDS = [
+            {
+                id: 'reward_1',
+                title: 'Nhiệm vụ 1: Khám phá trang chủ GitHub',
+                url: 'https://github.com',
+                description: 'Mở trang liên kết của Admin, xem nội dung và quay lại xác nhận nhận +50 điểm.',
+                points: 50,
+                createdBy: 'admin',
+                createdAt: 'Hôm nay, 08:30'
+            },
+            {
+                id: 'reward_2',
+                title: 'Nhiệm vụ 2: Tìm hiểu tài liệu Web MDN',
+                url: 'https://developer.mozilla.org',
+                description: 'Truy cập liên kết tài liệu và bấm xác nhận hoàn thành để nhận ngay +50 điểm.',
+                points: 50,
+                createdBy: 'admin',
+                createdAt: 'Hôm nay, 08:45'
+            }
+        ];
+
+        const SAMPLE_CHAT_MESSAGES = [
+            {
+                id: 'chat_welcome_1',
+                sender: 'admin',
+                role: 'admin',
+                text: 'Chào mừng mọi người đến với KABAN Cloud! Tất cả file Admin đăng đều hiển thị công khai ở Kho File. Cần hỗ trợ hãy nhắn tại đây hoặc qua TikTok @h.phongkkk123 / Discord kinkk nhé!',
+                time: 'Hệ thống'
+            }
+        ];
+
+        let currentUser = null;
+        let currentFilter = 'all';
+        let currentMainTab = 'files';
+        let dbInstance = null;
+        let activeBlobUrl = null;
+        let activeTargetUrl = null;
+        let activeRewardTask = null;
+        let rewardLinkOpened = false;
+        let deleteTarget = null;
+        let editingCostFileId = null;
+        let editingMemberUsername = null;
+        let selectedMemberUsernames = new Set();
+        let pendingActionAfterLogin = null;
+        let isLiveChatOpen = false;
+        let lastSeenChatCount = 0;
+
+        // ==========================================
+        // 2. NHẠC NỀN: "NGÀY HÔM QUA CÔ ĐƠN"
+        // ==========================================
+        let isMusicPlaying = false;
+        let musicMode = 'synth';
+        let audioCtx = null;
+        let masterGainNode = null;
+        let synthTimer = null;
+        let melodyStep = 0;
+
+        const MELODY_NOTES = [
+            { f: 329.63, d: 0.55 }, { f: 392.00, d: 0.55 }, { f: 440.00, d: 0.90 }, { f: 392.00, d: 0.55 },
+            { f: 329.63, d: 0.55 }, { f: 293.66, d: 0.90 }, { f: 261.63, d: 0.55 }, { f: 293.66, d: 0.55 },
+            { f: 329.63, d: 1.10 }, { f: 0, d: 0.35 },
+            { f: 261.63, d: 0.55 }, { f: 329.63, d: 0.55 }, { f: 392.00, d: 0.90 }, { f: 349.23, d: 0.55 },
+            { f: 329.63, d: 0.55 }, { f: 293.66, d: 0.90 }, { f: 246.94, d: 0.55 }, { f: 261.63, d: 0.55 },
+            { f: 220.00, d: 1.25 }, { f: 0, d: 0.45 }
+        ];
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+                masterGainNode = audioCtx.createGain();
+                masterGainNode.gain.value = parseFloat(document.getElementById('musicVolume').value || 0.35);
+                masterGainNode.connect(audioCtx.destination);
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSoftPianoNote(freq, duration) {
+            if (!audioCtx || freq <= 0) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const noteGain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 0.5, now);
+
+            noteGain.gain.setValueAtTime(0.0001, now);
+            noteGain.gain.exponentialRampToValueAtTime(0.28, now + 0.06);
+            noteGain.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.35);
+
+            osc.connect(noteGain);
+            osc2.connect(noteGain);
+            noteGain.connect(masterGainNode);
+
+            osc.start(now);
+            osc2.start(now);
+            osc.stop(now + duration + 0.4);
+            osc2.stop(now + duration + 0.4);
+        }
+
+        function startSynthLoop() {
+            stopSynthLoop();
+            const scheduleNext = () => {
+                if (!isMusicPlaying || musicMode !== 'synth') return;
+                const note = MELODY_NOTES[melodyStep % MELODY_NOTES.length];
+                playSoftPianoNote(note.f, note.d);
+                melodyStep++;
+                synthTimer = setTimeout(scheduleNext, note.d * 1000);
+            };
+            scheduleNext();
+        }
+
+        function stopSynthLoop() {
+            if (synthTimer) {
+                clearTimeout(synthTimer);
+                synthTimer = null;
+            }
+        }
+
+        function toggleBackgroundMusic() {
+            if (isMusicPlaying) {
+                pauseBackgroundMusic();
+            } else {
+                playBackgroundMusic();
+            }
+        }
+
+        function playBackgroundMusic() {
+            const htmlPlayer = document.getElementById('htmlAudioPlayer');
+            if (musicMode === 'audio' && htmlPlayer.src) {
+                htmlPlayer.volume = parseFloat(document.getElementById('musicVolume').value || 0.35);
+                htmlPlayer.play().then(() => {
+                    isMusicPlaying = true;
+                    updateMusicPlayerUI();
+                }).catch(() => {
+                    showToast('Trình duyệt chặn tự phát nhạc, hãy bấm Play lại.', 'info');
+                });
+            } else {
+                initAudioContext();
+                isMusicPlaying = true;
+                startSynthLoop();
+                updateMusicPlayerUI();
+            }
+        }
+
+        function pauseBackgroundMusic() {
+            const htmlPlayer = document.getElementById('htmlAudioPlayer');
+            htmlPlayer.pause();
+            stopSynthLoop();
+            isMusicPlaying = false;
+            updateMusicPlayerUI();
+        }
+
+        function updateMusicVolume(val) {
+            const vol = parseFloat(val);
+            const htmlPlayer = document.getElementById('htmlAudioPlayer');
+            htmlPlayer.volume = vol;
+            if (masterGainNode && audioCtx) {
+                masterGainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+            }
+        }
+
+        function updateMusicPlayerUI() {
+            const icon = document.getElementById('musicIcon');
+            const eq = document.getElementById('eqVisualizer');
+            const status = document.getElementById('musicStatusText');
+
+            if (isMusicPlaying) {
+                icon.setAttribute('data-lucide', 'pause');
+                eq.classList.add('eq-playing');
+                status.textContent = 'Đang phát nhạc nền...';
+            } else {
+                icon.setAttribute('data-lucide', 'play');
+                eq.classList.remove('eq-playing');
+                status.textContent = 'Tạm dừng • Bấm Play để nghe';
+            }
+            refreshIcons();
+        }
+
+        function openMusicSourceModal() {
+            const modal = document.getElementById('musicSourceModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMusicSourceModal() {
+            const modal = document.getElementById('musicSourceModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleCustomAudioFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            stopSynthLoop();
+            const htmlPlayer = document.getElementById('htmlAudioPlayer');
+            htmlPlayer.src = url;
+            musicMode = 'audio';
+            closeMusicSourceModal();
+            playBackgroundMusic();
+            showToast(`Đã nạp file nhạc: ${file.name}`, 'success');
+        }
+
+        function applyCustomAudioUrl() {
+            const url = document.getElementById('customAudioUrl').value.trim();
+            if (!url) {
+                showToast('Vui lòng nhập đường dẫn file nhạc!', 'error');
+                return;
+            }
+            stopSynthLoop();
+            const htmlPlayer = document.getElementById('htmlAudioPlayer');
+            htmlPlayer.src = url;
+            musicMode = 'audio';
+            closeMusicSourceModal();
+            playBackgroundMusic();
+            showToast('Đã áp dụng nguồn nhạc nền mới!', 'success');
+        }
+
+        function resetToSynthMelody() {
+            const htmlPlayer = document.getElementById('htmlAudioPlayer');
+            htmlPlayer.pause();
+            htmlPlayer.removeAttribute('src');
+            musicMode = 'synth';
+            closeMusicSourceModal();
+            playBackgroundMusic();
+            showToast('Đã chuyển về giai điệu tích hợp sẵn.', 'info');
+        }
+
+        // ==========================================
+        // 3. KHỞI TẠO INDEXEDDB & DỮ LIỆU CÔNG KHAI
+        // ==========================================
+        function initIndexedDB() {
+            return new Promise((resolve) => {
+                if (!window.indexedDB) {
+                    resolve(null);
+                    return;
+                }
+                const request = indexedDB.open('KabanCloudStorageDB', 1);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('files')) {
+                        db.createObjectStore('files', { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = (event) => {
+                    dbInstance = event.target.result;
+                    resolve(dbInstance);
+                };
+                request.onerror = () => resolve(null);
+            });
+        }
+
+        function saveBlobToDB(id, blob, mimeType) {
+            return new Promise((resolve, reject) => {
+                if (!dbInstance) return reject('IndexedDB không khả dụng');
+                const tx = dbInstance.transaction(['files'], 'readwrite');
+                tx.objectStore('files').put({ id, blob, mimeType });
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => reject('Lỗi lưu tệp vào bộ nhớ');
+            });
+        }
+
+        function getBlobFromDB(id) {
+            return new Promise((resolve) => {
+                if (!dbInstance) return resolve(null);
+                const tx = dbInstance.transaction(['files'], 'readonly');
+                const req = tx.objectStore('files').get(id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        function deleteBlobFromDB(id) {
+            return new Promise((resolve) => {
+                if (!dbInstance) return resolve(false);
+                const tx = dbInstance.transaction(['files'], 'readwrite');
+                tx.objectStore('files').delete(id);
+                tx.oncomplete = () => resolve(true);
+                tx.onerror = () => resolve(false);
+            });
+        }
+
+        function normalizeUserRecord(u) {
+            const isAdmin = u.role === 'admin' || u.username === 'admin';
+            return {
+                ...u,
+                role: isAdmin ? 'admin' : 'user',
+                points: isAdmin ? ADMIN_INITIAL_POINTS : (typeof u.points === 'number' ? u.points : NEW_USER_BONUS_POINTS),
+                unlockedFileIds: Array.isArray(u.unlockedFileIds) ? u.unlockedFileIds : [],
+                claimedRewardIds: Array.isArray(u.claimedRewardIds) ? u.claimedRewardIds : [],
+                pointHistory: Array.isArray(u.pointHistory) ? u.pointHistory : [],
+                createdAt: u.createdAt || 'Hệ thống'
+            };
+        }
+
+        function initSystemData() {
+            // 1. Tài khoản hệ thống
+            let users = [];
+            try {
+                users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+            } catch (e) {
+                users = [];
+            }
+
+            const adminIdx = users.findIndex(u => u.username === 'admin');
+            if (adminIdx === -1) {
+                users.unshift({
+                    username: 'admin',
+                    password: 'KABAN-123-KEY',
+                    role: 'admin',
+                    points: ADMIN_INITIAL_POINTS,
+                    unlockedFileIds: [],
+                    claimedRewardIds: [],
+                    pointHistory: [
+                        { id: 'h_admin_init', title: 'Khởi tạo quỹ Quản trị viên', delta: ADMIN_INITIAL_POINTS, time: 'Hệ thống' }
+                    ],
+                    createdAt: 'Quản trị viên hệ thống'
+                });
+            } else {
+                users[adminIdx].password = 'KABAN-123-KEY';
+                users[adminIdx].role = 'admin';
+                users[adminIdx].points = ADMIN_INITIAL_POINTS;
+            }
+            users = users.map(normalizeUserRecord);
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+
+            // 2. Hợp nhất toàn bộ File công khai từ mọi key cũ/mới để không bao giờ mất file Admin đã up
+            if (localStorage.getItem(STORAGE_KEYS.FILES) === null) {
+                const mergedMap = new Map();
+                for (const oldKey of LEGACY_FILE_KEYS) {
+                    try {
+                        const rawOld = localStorage.getItem(oldKey);
+                        if (rawOld) {
+                            const arr = JSON.parse(rawOld);
+                            if (Array.isArray(arr)) {
+                                arr.forEach(item => {
+                                    if (item && item.id && !mergedMap.has(item.id)) {
+                                        mergedMap.set(item.id, item);
+                                    }
+                                });
+                            }
+                        }
+                    } catch (e) {}
+                }
+                if (mergedMap.size > 0) {
+                    localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(Array.from(mergedMap.values())));
+                } else {
+                    localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(SAMPLE_FILES));
+                }
+            }
+
+            // 3. Hợp nhất Phần thưởng
+            if (localStorage.getItem(STORAGE_KEYS.REWARDS) === null) {
+                const mergedRewards = new Map();
+                for (const oldKey of LEGACY_REWARD_KEYS) {
+                    try {
+                        const rawOld = localStorage.getItem(oldKey);
+                        if (rawOld) {
+                            const arr = JSON.parse(rawOld);
+                            if (Array.isArray(arr)) {
+                                arr.forEach(item => {
+                                    if (item && item.id && !mergedRewards.has(item.id)) {
+                                        mergedRewards.set(item.id, item);
+                                    }
+                                });
+                            }
+                        }
+                    } catch (e) {}
+                }
+                if (mergedRewards.size > 0) {
+                    localStorage.setItem(STORAGE_KEYS.REWARDS, JSON.stringify(Array.from(mergedRewards.values())));
+                } else {
+                    localStorage.setItem(STORAGE_KEYS.REWARDS, JSON.stringify(SAMPLE_REWARDS));
+                }
+            }
+
+            // 4. Khởi tạo tin nhắn trò chuyện trực tiếp
+            if (localStorage.getItem(STORAGE_KEYS.CHAT) === null) {
+                localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(SAMPLE_CHAT_MESSAGES));
+            }
+        }
+
+        function getUsers() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]').map(normalizeUserRecord);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveUsers(users) {
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        }
+
+        function syncCurrentUserToStorage() {
+            if (!currentUser) return;
+            if (currentUser.role === 'admin') {
+                currentUser.points = ADMIN_INITIAL_POINTS;
+            }
+            const users = getUsers();
+            const idx = users.findIndex(u => u.username === currentUser.username);
+            if (idx !== -1) {
+                users[idx] = normalizeUserRecord(currentUser);
+                saveUsers(users);
+            }
+            refreshPointsUI();
+        }
+
+        function recordPointHistory(userObj, title, delta) {
+            if (!Array.isArray(userObj.pointHistory)) userObj.pointHistory = [];
+            userObj.pointHistory.unshift({
+                id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title,
+                delta,
+                time: getFormattedNow()
+            });
+            if (userObj.pointHistory.length > 50) {
+                userObj.pointHistory = userObj.pointHistory.slice(0, 50);
+            }
+        }
+
+        function getFiles() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.FILES);
+                if (raw === null) return [];
+                const list = JSON.parse(raw);
+                if (!Array.isArray(list)) return [];
+                return list.map(f => ({
+                    ...f,
+                    pointCost: typeof f.pointCost === 'number' ? f.pointCost : DEFAULT_LINK_COST
+                }));
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveFiles(files) {
+            localStorage.setItem(STORAGE_KEYS.FILES, JSON.stringify(files));
+        }
+
+        function getRewards() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.REWARDS);
+                if (raw === null) return [];
+                const list = JSON.parse(raw);
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRewards(rewards) {
+            localStorage.setItem(STORAGE_KEYS.REWARDS, JSON.stringify(rewards));
+        }
+
+        function getChatMessages() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.CHAT);
+                if (raw === null) return [];
+                const list = JSON.parse(raw);
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveChatMessages(msgs) {
+            localStorage.setItem(STORAGE_KEYS.CHAT, JSON.stringify(msgs));
+        }
+
+        function manualRefreshSharedData() {
+            renderFiles();
+            renderRewards();
+            showToast('Đã đồng bộ danh sách file & phần thưởng mới nhất!', 'info');
+        }
+
+        // ==========================================
+        // 4. ĐĂNG NHẬP, TẠO TÀI KHOẢN & GHI NHỚ PHIÊN
+        // ==========================================
+        function openAuthModal(tab = 'login', customNote = null, callbackAfterLogin = null) {
+            pendingActionAfterLogin = callbackAfterLogin;
+            const modal = document.getElementById('authModal');
+            const sub = document.getElementById('authModalSubtitle');
+            if (sub) {
+                sub.textContent = customNote || 'Đăng nhập hoặc tạo tài khoản để nhận điểm & lấy link';
+            }
+            switchAuthTab(tab);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeAuthModal() {
+            const modal = document.getElementById('authModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingActionAfterLogin = null;
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const tabLoginBtn = document.getElementById('tabLoginBtn');
+            const tabRegisterBtn = document.getElementById('tabRegisterBtn');
+
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+                tabLoginBtn.className = 'py-2 text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all';
+                tabRegisterBtn.className = 'py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                tabRegisterBtn.className = 'py-2 text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition-all';
+                tabLoginBtn.className = 'py-2 text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+            }
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            refreshIcons();
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const remember = document.getElementById('rememberMe').checked;
+
+            const users = getUsers();
+            const found = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+
+            if (!found) {
+                showToast('Tên đăng nhập hoặc mật khẩu không chính xác!', 'error');
+                return;
+            }
+
+            currentUser = normalizeUserRecord(found);
+            const sessionPayload = JSON.stringify({ username: currentUser.username, loggedInAt: Date.now() });
+
+            if (remember) {
+                localStorage.setItem(STORAGE_KEYS.SESSION_LOCAL, sessionPayload);
+                sessionStorage.removeItem(STORAGE_KEYS.SESSION_TEMP);
+            } else {
+                sessionStorage.setItem(STORAGE_KEYS.SESSION_TEMP, sessionPayload);
+                localStorage.removeItem(STORAGE_KEYS.SESSION_LOCAL);
+            }
+
+            const nextCallback = pendingActionAfterLogin;
+            closeAuthModal();
+            showToast(`Chào mừng ${currentUser.username} quay trở lại!`, 'success');
+            updateDashboardUIState();
+
+            if (typeof nextCallback === 'function') {
+                nextCallback();
+            }
+        }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+
+            if (username.length < 3) {
+                showToast('Tên tài khoản phải có ít nhất 3 ký tự!', 'error');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showToast('Mật khẩu xác nhận không khớp!', 'error');
+                return;
+            }
+
+            const users = getUsers();
+            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                showToast('Tên tài khoản này đã tồn tại!', 'error');
+                return;
+            }
+
+            const newUser = {
+                username,
+                password,
+                role: 'user',
+                points: NEW_USER_BONUS_POINTS,
+                unlockedFileIds: [],
+                claimedRewardIds: [],
+                pointHistory: [
+                    { id: 'h_bonus_' + Date.now(), title: 'Quà tặng tạo tài khoản mới lần đầu', delta: NEW_USER_BONUS_POINTS, time: getFormattedNow() }
+                ],
+                createdAt: getFormattedNow()
+            };
+
+            users.push(newUser);
+            saveUsers(users);
+
+            currentUser = newUser;
+            localStorage.setItem(STORAGE_KEYS.SESSION_LOCAL, JSON.stringify({ username: currentUser.username, loggedInAt: Date.now() }));
+            document.getElementById('registerForm').reset();
+
+            const nextCallback = pendingActionAfterLogin;
+            closeAuthModal();
+            showToast(`Tạo tài khoản thành công! Bạn nhận được +${NEW_USER_BONUS_POINTS} điểm!`, 'success');
+            updateDashboardUIState();
+
+            if (typeof nextCallback === 'function') {
+                nextCallback();
+            }
+        }
+
+        function checkSavedSession() {
+            const raw = localStorage.getItem(STORAGE_KEYS.SESSION_LOCAL) || sessionStorage.getItem(STORAGE_KEYS.SESSION_TEMP);
+            if (!raw) {
+                currentUser = null;
+                updateDashboardUIState();
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                const users = getUsers();
+                const found = users.find(u => u.username === parsed.username);
+                if (found) {
+                    currentUser = normalizeUserRecord(found);
+                } else {
+                    currentUser = null;
+                }
+            } catch (e) {
+                currentUser = null;
+            }
+            updateDashboardUIState();
+        }
+
+        function handleLogout() {
+            pauseBackgroundMusic();
+            currentUser = null;
+            selectedMemberUsernames.clear();
+            localStorage.removeItem(STORAGE_KEYS.SESSION_LOCAL);
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION_TEMP);
+            document.getElementById('loginForm').reset();
+            showToast('Đã đăng xuất khỏi tài khoản.', 'info');
+            if (currentMainTab === 'admin' || currentMainTab === 'account') {
+                currentMainTab = 'files';
+            }
+            updateDashboardUIState();
+        }
+
+        // ==========================================
+        // 5. CẬP NHẬT GIAO DIỆN CÔNG KHAI & PHÂN QUYỀN
+        // ==========================================
+        function updateDashboardUIState() {
+            const isLoggedIn = !!currentUser;
+            const isAdmin = isLoggedIn && currentUser.role === 'admin';
+
+            const guestHeader = document.getElementById('guestHeaderActions');
+            const loggedInHeader = document.getElementById('loggedInHeaderActions');
+
+            if (isLoggedIn) {
+                guestHeader.classList.add('hidden');
+                loggedInHeader.classList.remove('hidden');
+
+                document.getElementById('currentUserName').textContent = currentUser.username;
+                document.getElementById('userAvatar').textContent = currentUser.username.charAt(0);
+                document.getElementById('accBigAvatar').textContent = currentUser.username.charAt(0);
+                document.getElementById('accUsername').textContent = currentUser.username;
+                document.getElementById('accCreatedAt').textContent = `Ngày tham gia: ${currentUser.createdAt}`;
+
+                const badge = document.getElementById('roleBadge');
+                const accBadge = document.getElementById('accRoleBadge');
+                if (isAdmin) {
+                    badge.textContent = 'Admin';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                    accBadge.textContent = 'Quản trị viên (Admin)';
+                } else {
+                    badge.textContent = 'Thành viên';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200';
+                    accBadge.textContent = 'Thành viên chính thức';
+                }
+            } else {
+                guestHeader.classList.remove('hidden');
+                loggedInHeader.classList.add('hidden');
+            }
+
+            // Hiển thị nút của Admin nếu là Admin
+            const adminFilePanel = document.getElementById('adminFileActionPanel');
+            const btnAddRewardInline = document.getElementById('btnAddRewardInline');
+            const navBtnAdmin = document.getElementById('navBtnAdminPanel');
+            const bottomNavContainer = document.getElementById('bottomNavContainer');
+
+            if (isAdmin) {
+                adminFilePanel.classList.remove('hidden');
+                btnAddRewardInline.classList.remove('hidden');
+                navBtnAdmin.classList.remove('hidden');
+                navBtnAdmin.classList.add('flex');
+                bottomNavContainer.classList.remove('grid-cols-4');
+                bottomNavContainer.classList.add('grid-cols-5');
+            } else {
+                adminFilePanel.classList.add('hidden');
+                btnAddRewardInline.classList.add('hidden');
+                navBtnAdmin.classList.add('hidden');
+                navBtnAdmin.classList.remove('flex');
+                bottomNavContainer.classList.remove('grid-cols-5');
+                bottomNavContainer.classList.add('grid-cols-4');
+            }
+
+            refreshPointsUI();
+            renderFiles();
+            renderRewards();
+            renderLiveChatMessages();
+            switchMainTab(currentMainTab);
+        }
+
+        function refreshPointsUI() {
+            if (!currentUser) return;
+            const formatted = formatPoints(currentUser.points);
+            document.getElementById('headerPoints').textContent = formatted;
+            document.getElementById('accBalancePoints').textContent = formatted;
+            document.getElementById('accUnlockedCount').textContent = currentUser.unlockedFileIds.length;
+            document.getElementById('accClaimedCount').textContent = currentUser.claimedRewardIds.length;
+
+            const note = document.getElementById('accPointPolicyNote');
+            if (currentUser.role === 'admin') {
+                note.textContent = 'Đặc quyền Admin: Quỹ 1.000.000.000 điểm và không bị trừ điểm khi lấy link.';
+            } else {
+                note.textContent = 'Tặng +50 điểm khi tạo tài khoản • Làm link phần thưởng nhận +50 điểm.';
+            }
+        }
+
+        function switchMainTab(tab) {
+            // Nếu chưa đăng nhập mà bấm vào Tài Khoản thì mở modal Đăng nhập
+            if (tab === 'account' && !currentUser) {
+                openAuthModal('login', 'Đăng nhập để xem thông tin tài khoản & số dư điểm', () => {
+                    switchMainTab('account');
+                });
+                return;
+            }
+            if (tab === 'admin' && (!currentUser || currentUser.role !== 'admin')) {
+                tab = 'files';
+            }
+            currentMainTab = tab;
+
+            const sections = {
+                files: document.getElementById('filesSection'),
+                rewards: document.getElementById('rewardsSection'),
+                support: document.getElementById('supportSection'),
+                account: document.getElementById('accountSection'),
+                admin: document.getElementById('adminPanelSection')
+            };
+
+            const navBtns = {
+                files: document.getElementById('navBtnFiles'),
+                rewards: document.getElementById('navBtnRewards'),
+                support: document.getElementById('navBtnSupport'),
+                account: document.getElementById('navBtnAccount'),
+                admin: document.getElementById('navBtnAdminPanel')
+            };
+
+            Object.keys(sections).forEach(key => {
+                if (sections[key]) {
+                    if (key === tab) {
+                        sections[key].classList.remove('hidden');
+                    } else {
+                        sections[key].classList.add('hidden');
+                    }
+                }
+                if (navBtns[key]) {
+                    if (key === tab) {
+                        navBtns[key].classList.add('bg-indigo-50', 'text-indigo-600', 'font-bold');
+                        navBtns[key].classList.remove('text-slate-500', 'font-semibold');
+                    } else {
+                        navBtns[key].classList.remove('bg-indigo-50', 'text-indigo-600', 'font-bold');
+                        navBtns[key].classList.add('text-slate-500', 'font-semibold');
+                    }
+                }
+            });
+
+            if (tab === 'account') {
+                renderAccountTab();
+            } else if (tab === 'admin') {
+                refreshAdminMembersList(false);
+            }
+            refreshIcons();
+        }
+
+        function renderAccountTab() {
+            if (!currentUser) return;
+            refreshPointsUI();
+            const listEl = document.getElementById('pointHistoryList');
+            const history = currentUser.pointHistory || [];
+
+            if (history.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Chưa có lịch sử giao dịch điểm nào.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = history.map(item => {
+                const isPositive = item.delta >= 0;
+                const badgeClass = isPositive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+                const sign = isPositive ? '+' : '';
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200/70">
+                        <div class="min-w-0">
+                            <p class="text-xs sm:text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.title)}</p>
+                            <span class="text-[11px] text-slate-400">${escapeHtml(item.time)}</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl border text-xs font-extrabold shrink-0 ${badgeClass}">
+                            ${sign}${formatPoints(item.delta)} điểm
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 6. KHO FILE CÔNG KHAI, LẤY LINK & CHỈNH ĐIỂM LINK (ADMIN)
+        // ==========================================
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn active px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition-all';
+                } else {
+                    btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 whitespace-nowrap transition-all';
+                }
+            });
+            renderFiles();
+        }
+
+        function getCategoryMeta(category) {
+            switch (category) {
+                case 'document':
+                    return { label: 'Tài liệu', icon: 'file-text', bg: 'bg-rose-50', text: 'text-rose-600', badge: 'bg-rose-100 text-rose-700' };
+                case 'media':
+                    return { label: 'Ảnh / Video', icon: 'image', bg: 'bg-purple-50', text: 'text-purple-600', badge: 'bg-purple-100 text-purple-700' };
+                case 'archive':
+                    return { label: 'Phần mềm / Nén', icon: 'file-archive', bg: 'bg-amber-50', text: 'text-amber-600', badge: 'bg-amber-100 text-amber-700' };
+                default:
+                    return { label: 'Link chia sẻ', icon: 'link-2', bg: 'bg-sky-50', text: 'text-sky-600', badge: 'bg-sky-100 text-sky-700' };
+            }
+        }
+
+        function renderFiles() {
+            const grid = document.getElementById('filesGrid');
+            const emptyState = document.getElementById('emptyState');
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const allFiles = getFiles();
+
+            document.getElementById('navBadgeFiles').textContent = allFiles.length;
+            const adminStatFiles = document.getElementById('adminStatTotalFiles');
+            if (adminStatFiles) adminStatFiles.textContent = allFiles.length;
+
+            const filtered = allFiles.filter(file => {
+                const matchFilter = currentFilter === 'all' || file.category === currentFilter;
+                const matchQuery = !query ||
+                    file.name.toLowerCase().includes(query) ||
+                    (file.description && file.description.toLowerCase().includes(query));
+                return matchFilter && matchQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                refreshIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            grid.innerHTML = filtered.map(file => {
+                const meta = getCategoryMeta(file.category);
+                const cost = typeof file.pointCost === 'number' ? file.pointCost : DEFAULT_LINK_COST;
+                const isUnlocked = currentUser && (isAdmin || currentUser.unlockedFileIds.includes(file.id) || cost === 0);
+
+                // Nút chỉnh điểm & xóa nằm dưới link CHỈ ADMIN MỚI THẤY
+                const adminBottomControls = isAdmin ? `
+                    <div class="pt-2.5 mt-2.5 border-t border-dashed border-slate-200 flex items-center justify-between gap-2">
+                        <button onclick="openEditLinkCostModal('${file.id}')" class="flex-1 py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-all">
+                            <i data-lucide="sliders" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span>Chỉnh điểm (${cost}đ)</span>
+                        </button>
+                        <button onclick="confirmDeleteItem('file', '${file.id}', '${escapeHtml(file.name)}')" title="Xóa tệp này" class="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold rounded-xl flex items-center justify-center gap-1 transition-all">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Xóa</span>
+                        </button>
+                    </div>
+                ` : '';
+
+                let actionBtnHtml = '';
+                if (!currentUser) {
+                    actionBtnHtml = `
+                        <button onclick="handleGetLink('${file.id}')" class="w-full py-2.5 px-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            <span>${cost === 0 ? 'Lấy Link Miễn Phí' : `Lấy Link (${cost} điểm)`}</span>
+                        </button>
+                    `;
+                } else if (isAdmin) {
+                    actionBtnHtml = `
+                        <button onclick="handleGetLink('${file.id}')" class="w-full py-2.5 px-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                            <span>Lấy Link (Miễn phí Admin)</span>
+                        </button>
+                    `;
+                } else if (isUnlocked) {
+                    actionBtnHtml = `
+                        <button onclick="handleGetLink('${file.id}')" class="w-full py-2.5 px-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                            <span>Lấy Link (Đã mở khóa)</span>
+                        </button>
+                    `;
+                } else {
+                    actionBtnHtml = `
+                        <button onclick="handleGetLink('${file.id}')" class="w-full py-2.5 px-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="lock-open" class="w-4 h-4"></i>
+                            <span>Lấy Link (-${cost} điểm)</span>
+                        </button>
+                    `;
+                }
+
+                return `
+                    <div class="group bg-white rounded-2xl border border-slate-200/90 hover:border-indigo-300 shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="w-12 h-12 rounded-2xl ${meta.bg} ${meta.text} flex items-center justify-center shrink-0">
+                                    <i data-lucide="${meta.icon}" class="w-6 h-6"></i>
+                                </div>
+                                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                                        ${cost === 0 ? 'Miễn phí' : cost + ' điểm'}
+                                    </span>
+                                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full ${meta.badge}">
+                                        ${meta.label}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base leading-snug line-clamp-2 group-hover:text-indigo-600 transition-colors" title="${escapeHtml(file.name)}">
+                                    ${escapeHtml(file.name)}
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
+                                    ${escapeHtml(file.description || 'Không có mô tả chi tiết.')}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100">
+                            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-3">
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> ${escapeHtml(file.size || 'N/A')}
+                                </span>
+                                <span>Đăng bởi: <strong class="text-slate-600">${escapeHtml(file.uploadedBy)}</strong></span>
+                            </div>
+
+                            ${actionBtnHtml}
+                            ${adminBottomControls}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            refreshIcons();
+        }
+
+        async function handleGetLink(fileId) {
+            const files = getFiles();
+            const file = files.find(f => f.id === fileId);
+            if (!file) return;
+
+            // Nếu chưa đăng nhập -> hiện modal đăng nhập/tạo tài khoản để lấy link
+            if (!currentUser) {
+                openAuthModal('login', 'Đăng nhập hoặc tạo tài khoản (tặng +50 điểm) để lấy link này!', () => {
+                    handleGetLink(fileId);
+                });
+                return;
+            }
+
+            const cost = typeof file.pointCost === 'number' ? file.pointCost : DEFAULT_LINK_COST;
+            const isAdmin = currentUser.role === 'admin';
+            const alreadyUnlocked = isAdmin || currentUser.unlockedFileIds.includes(fileId) || cost === 0;
+
+            if (!alreadyUnlocked) {
+                if (currentUser.points < cost) {
+                    showToast(`Bạn cần ${cost} điểm để lấy link này (Hiện có: ${formatPoints(currentUser.points)} điểm). Hãy vào Phần Thưởng nhận +50 điểm!`, 'error');
+                    switchMainTab('rewards');
+                    return;
+                }
+                currentUser.points -= cost;
+                currentUser.unlockedFileIds.push(fileId);
+                recordPointHistory(currentUser, `Mở khóa link: ${file.name}`, -cost);
+                syncCurrentUserToStorage();
+                renderFiles();
+                showToast(`Đã trừ ${cost} điểm! Còn lại ${formatPoints(currentUser.points)} điểm.`, 'success');
+            }
+
+            await openGetLinkModal(file);
+        }
+
+        async function openGetLinkModal(file) {
+            if (activeBlobUrl && activeBlobUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(activeBlobUrl);
+                activeBlobUrl = null;
+            }
+
+            const modal = document.getElementById('getLinkModal');
+            const meta = getCategoryMeta(file.category);
+            const iconBox = document.getElementById('modalFileIcon');
+            iconBox.className = `w-12 h-12 rounded-xl ${meta.bg} ${meta.text} flex items-center justify-center shrink-0`;
+            iconBox.innerHTML = `<i data-lucide="${meta.icon}" class="w-6 h-6"></i>`;
+
+            document.getElementById('modalFileName').textContent = file.name;
+            document.getElementById('modalFileMeta').textContent = `${meta.label} • ${file.size || 'N/A'} • ${file.createdAt}`;
+
+            const shareInput = document.getElementById('shareLinkInput');
+            const previewBox = document.getElementById('imagePreviewBox');
+            const previewImg = document.getElementById('imagePreviewEl');
+            const openText = document.getElementById('btnOpenDirectText');
+
+            previewBox.classList.add('hidden');
+            previewImg.src = '';
+
+            if (file.type === 'link') {
+                shareInput.value = file.url;
+                openText.textContent = 'Dẫn tới Link ngay';
+                if (file.category === 'media' && /\.(jpg|jpeg|png|gif|webp)/i.test(file.url)) {
+                    previewImg.src = file.url;
+                    previewBox.classList.remove('hidden');
+                }
+            } else {
+                const rec = await getBlobFromDB(file.id);
+                if (rec && rec.blob) {
+                    activeBlobUrl = URL.createObjectURL(rec.blob);
+                    shareInput.value = activeBlobUrl;
+                    openText.textContent = 'Mở tệp ngay';
+                    if (rec.mimeType && rec.mimeType.startsWith('image/')) {
+                        previewImg.src = activeBlobUrl;
+                        previewBox.classList.remove('hidden');
+                    }
+                } else if (file.fallbackDataUrl) {
+                    activeBlobUrl = file.fallbackDataUrl;
+                    shareInput.value = file.fallbackDataUrl;
+                    openText.textContent = 'Mở / Tải tệp ngay';
+                    if (file.mimeType && file.mimeType.startsWith('image/')) {
+                        previewImg.src = file.fallbackDataUrl;
+                        previewBox.classList.remove('hidden');
+                    }
+                } else {
+                    shareInput.value = window.location.href;
+                    openText.textContent = 'Mở liên kết';
+                }
+            }
+
+            activeTargetUrl = shareInput.value;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeGetLinkModal() {
+            const modal = document.getElementById('getLinkModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('shareLinkInput');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép đường dẫn vào bộ nhớ tạm!', 'success');
+            } catch (e) {
+                showToast('Không thể sao chép tự động, vui lòng copy thủ công.', 'error');
+            }
+        }
+
+        function executeOpenTargetLink() {
+            if (!activeTargetUrl) return;
+            window.open(activeTargetUrl, '_blank', 'noopener,noreferrer');
+            showToast('Đang mở liên kết...', 'info');
+        }
+
+        // Chỉnh điểm link (Chỉ Admin)
+        function openEditLinkCostModal(fileId) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const file = getFiles().find(f => f.id === fileId);
+            if (!file) return;
+            editingCostFileId = fileId;
+            document.getElementById('editCostFileName').textContent = file.name;
+            document.getElementById('editCostInput').value = typeof file.pointCost === 'number' ? file.pointCost : DEFAULT_LINK_COST;
+            const modal = document.getElementById('editLinkCostModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeEditLinkCostModal() {
+            editingCostFileId = null;
+            const modal = document.getElementById('editLinkCostModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveLinkCostChange(event) {
+            event.preventDefault();
+            if (!editingCostFileId || !currentUser || currentUser.role !== 'admin') return;
+            const newCost = Math.max(0, parseInt(document.getElementById('editCostInput').value, 10) || 0);
+            const files = getFiles();
+            const idx = files.findIndex(f => f.id === editingCostFileId);
+            if (idx !== -1) {
+                files[idx].pointCost = newCost;
+                saveFiles(files);
+                renderFiles();
+                showToast(`Đã cập nhật giá lấy link thành ${newCost} điểm!`, 'success');
+            }
+            closeEditLinkCostModal();
+        }
+
+        // ==========================================
+        // 7. UPLOAD FILE / LINK (CHỈ ADMIN)
+        // ==========================================
+        function openUploadModal() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const modal = document.getElementById('uploadModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            switchUploadMode('local');
+            refreshIcons();
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById('uploadModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('localUploadForm').reset();
+            document.getElementById('linkUploadForm').reset();
+            document.getElementById('localPointCost').value = 10;
+            document.getElementById('linkPointCost').value = 10;
+            document.getElementById('selectedFileName').textContent = 'Nhấn để chọn file';
+            document.getElementById('selectedFileMeta').textContent = 'Tối đa 50MB';
+        }
+
+        function switchUploadMode(mode) {
+            const localForm = document.getElementById('localUploadForm');
+            const linkForm = document.getElementById('linkUploadForm');
+            const localBtn = document.getElementById('modeLocalBtn');
+            const linkBtn = document.getElementById('modeLinkBtn');
+
+            if (mode === 'local') {
+                localForm.classList.remove('hidden');
+                linkForm.classList.add('hidden');
+                localBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition-all flex items-center justify-center gap-1.5';
+                linkBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+            } else {
+                localForm.classList.add('hidden');
+                linkForm.classList.remove('hidden');
+                linkBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition-all flex items-center justify-center gap-1.5';
+                localBtn.className = 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all flex items-center justify-center gap-1.5';
+            }
+        }
+
+        function onFileSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('selectedFileName').textContent = file.name;
+            document.getElementById('selectedFileMeta').textContent = `Dung lượng: ${formatBytes(file.size)}`;
+            const customName = document.getElementById('localCustomName');
+            if (!customName.value) customName.value = file.name;
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleLocalFileUpload(event) {
+            event.preventDefault();
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) {
+                showToast('Vui lòng chọn file từ thiết bị!', 'error');
+                return;
+            }
+            if (file.size > 50 * 1024 * 1024) {
+                showToast('File vượt quá 50MB!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmitLocal');
+            btn.disabled = true;
+
+            try {
+                const id = 'file_' + Date.now();
+                await saveBlobToDB(id, file, file.type);
+
+                let fallbackDataUrl = null;
+                if (file.size <= 1.5 * 1024 * 1024) {
+                    fallbackDataUrl = await readFileAsDataURL(file);
+                }
+
+                const customName = document.getElementById('localCustomName').value.trim();
+                const desc = document.getElementById('localDescription').value.trim();
+                const pointCost = Math.max(0, parseInt(document.getElementById('localPointCost').value, 10) || 0);
+
+                const files = getFiles();
+                files.unshift({
+                    id,
+                    name: customName || file.name,
+                    originalName: file.name,
+                    type: 'local',
+                    category: detectCategoryFromFile(file.name, file.type),
+                    mimeType: file.type,
+                    size: formatBytes(file.size),
+                    pointCost,
+                    fallbackDataUrl,
+                    description: desc || `Tệp tải lên: ${file.name}`,
+                    uploadedBy: currentUser.username,
+                    createdAt: getFormattedNow()
+                });
+                saveFiles(files);
+                closeUploadModal();
+                renderFiles();
+                showToast(`Đã đăng file công khai (Giá: ${pointCost} điểm)!`, 'success');
+            } catch (e) {
+                showToast('Lỗi khi lưu file!', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function handleLinkUpload(event) {
+            event.preventDefault();
+            const name = document.getElementById('linkFileName').value.trim();
+            const url = document.getElementById('linkFileUrl').value.trim();
+            const category = document.getElementById('linkCategory').value;
+            const size = document.getElementById('linkFileSize').value.trim() || 'Liên kết web';
+            const desc = document.getElementById('linkDescription').value.trim();
+            const pointCost = Math.max(0, parseInt(document.getElementById('linkPointCost').value, 10) || 0);
+
+            if (!name || !url) return;
+
+            const files = getFiles();
+            files.unshift({
+                id: 'link_' + Date.now(),
+                name,
+                type: 'link',
+                category,
+                size,
+                url,
+                pointCost,
+                description: desc || 'Liên kết chia sẻ do Admin đăng tải.',
+                uploadedBy: currentUser.username,
+                createdAt: getFormattedNow()
+            });
+            saveFiles(files);
+            closeUploadModal();
+            renderFiles();
+            showToast(`Đã thêm link công khai (Giá: ${pointCost} điểm)!`, 'success');
+        }
+
+        // ==========================================
+        // 8. PHẦN THƯỞNG (+50 ĐIỂM)
+        // ==========================================
+        function renderRewards() {
+            const grid = document.getElementById('rewardsGrid');
+            const emptyState = document.getElementById('rewardsEmptyState');
+            const rewards = getRewards();
+
+            document.getElementById('navBadgeRewards').textContent = rewards.length;
+
+            if (rewards.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                refreshIcons();
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            grid.innerHTML = rewards.map(reward => {
+                const isClaimed = currentUser && currentUser.claimedRewardIds.includes(reward.id);
+                const deleteBtn = isAdmin ? `
+                    <button onclick="confirmDeleteItem('reward', '${reward.id}', '${escapeHtml(reward.title)}')" title="Xóa link phần thưởng" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                ` : '';
+
+                const actionBtn = isClaimed ? `
+                    <button disabled class="w-full py-2.5 px-4 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 cursor-default">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Đã nhận +50 điểm</span>
+                    </button>
+                ` : `
+                    <button onclick="openRewardTaskModal('${reward.id}')" class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 text-xs sm:text-sm font-bold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Làm nhiệm vụ (+50 điểm)</span>
+                    </button>
+                `;
+
+                return `
+                    <div class="bg-white rounded-2xl border border-amber-200/80 hover:border-amber-400 shadow-sm p-5 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="gift" class="w-6 h-6"></i>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                        +50 điểm
+                                    </span>
+                                    ${deleteBtn}
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(reward.title)}</h3>
+                                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${escapeHtml(reward.description || 'Mở link và xác nhận hoàn thành để nhận 50 điểm.')}</p>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100">
+                            <div class="text-[11px] text-slate-400 mb-3">Tạo bởi: <strong class="text-slate-600">${escapeHtml(reward.createdBy || 'admin')}</strong> • ${reward.createdAt}</div>
+                            ${actionBtn}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            refreshIcons();
+        }
+
+        function openAddRewardModal() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const modal = document.getElementById('addRewardModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeAddRewardModal() {
+            const modal = document.getElementById('addRewardModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('rewardTitle').value = '';
+            document.getElementById('rewardUrl').value = '';
+            document.getElementById('rewardDesc').value = '';
+        }
+
+        function handleAddReward(event) {
+            event.preventDefault();
+            const title = document.getElementById('rewardTitle').value.trim();
+            const url = document.getElementById('rewardUrl').value.trim();
+            const desc = document.getElementById('rewardDesc').value.trim();
+
+            if (!title || !url) return;
+
+            const rewards = getRewards();
+            rewards.unshift({
+                id: 'reward_' + Date.now(),
+                title,
+                url,
+                description: desc || 'Mở link phần thưởng của Admin và bấm Xác nhận để nhận +50 điểm.',
+                points: REWARD_LINK_POINTS,
+                createdBy: currentUser.username,
+                createdAt: getFormattedNow()
+            });
+            saveRewards(rewards);
+            closeAddRewardModal();
+            renderRewards();
+            showToast('Đã đăng link phần thưởng (+50 điểm)!', 'success');
+        }
+
+        function openRewardTaskModal(rewardId) {
+            if (!currentUser) {
+                openAuthModal('login', 'Đăng nhập hoặc tạo tài khoản để làm nhiệm vụ nhận +50 điểm!', () => {
+                    openRewardTaskModal(rewardId);
+                });
+                return;
+            }
+            const reward = getRewards().find(r => r.id === rewardId);
+            if (!reward) return;
+
+            activeRewardTask = reward;
+            rewardLinkOpened = false;
+
+            document.getElementById('taskRewardTitle').textContent = reward.title;
+            document.getElementById('taskRewardDesc').textContent = reward.description || 'Mở link bên dưới và quay lại xác nhận nhận +50 điểm.';
+
+            const claimBtn = document.getElementById('btnClaimRewardPoints');
+            claimBtn.disabled = true;
+            document.getElementById('claimRewardBtnText').textContent = 'Mở link trước để xác nhận (+50 điểm)';
+
+            const modal = document.getElementById('rewardTaskModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeRewardTaskModal() {
+            const modal = document.getElementById('rewardTaskModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeRewardTask = null;
+            rewardLinkOpened = false;
+        }
+
+        function openRewardExternalLink() {
+            if (!activeRewardTask) return;
+            window.open(activeRewardTask.url, '_blank', 'noopener,noreferrer');
+            rewardLinkOpened = true;
+            const claimBtn = document.getElementById('btnClaimRewardPoints');
+            claimBtn.disabled = false;
+            document.getElementById('claimRewardBtnText').textContent = 'Xác nhận hoàn thành (+50 điểm)';
+            showToast('Đã mở link phần thưởng! Hãy bấm Xác nhận hoàn thành để nhận 50 điểm.', 'info');
+        }
+
+        function claimRewardPoints() {
+            if (!activeRewardTask || !rewardLinkOpened || !currentUser) return;
+            if (currentUser.claimedRewardIds.includes(activeRewardTask.id)) {
+                showToast('Bạn đã nhận thưởng cho link này rồi!', 'info');
+                closeRewardTaskModal();
+                return;
+            }
+
+            currentUser.claimedRewardIds.push(activeRewardTask.id);
+            if (currentUser.role !== 'admin') {
+                currentUser.points += REWARD_LINK_POINTS;
+            }
+            recordPointHistory(currentUser, `Hoàn thành thưởng: ${activeRewardTask.title}`, REWARD_LINK_POINTS);
+            syncCurrentUserToStorage();
+            renderRewards();
+            renderFiles();
+            closeRewardTaskModal();
+            showToast(`Chúc mừng! Bạn đã nhận được +${REWARD_LINK_POINTS} điểm phần thưởng!`, 'success');
+        }
+
+        // ==========================================
+        // 9. TRÒ CHUYỆN TRỰC TIẾP TRÊN WEB (LIVE CHAT)
+        // ==========================================
+        function toggleLiveChatDrawer() {
+            if (isLiveChatOpen) {
+                closeLiveChatDrawer();
+            } else {
+                openLiveChatDrawer();
+            }
+        }
+
+        function openLiveChatDrawer() {
+            isLiveChatOpen = true;
+            const drawer = document.getElementById('liveChatDrawer');
+            drawer.classList.remove('hidden');
+            const msgs = getChatMessages();
+            lastSeenChatCount = msgs.length;
+            updateLiveChatUnreadBadge();
+            renderLiveChatMessages(true);
+            refreshIcons();
+        }
+
+        function closeLiveChatDrawer() {
+            isLiveChatOpen = false;
+            const drawer = document.getElementById('liveChatDrawer');
+            drawer.classList.add('hidden');
+        }
+
+        function updateLiveChatUnreadBadge() {
+            const msgs = getChatMessages();
+            const badge = document.getElementById('liveChatUnreadBadge');
+            if (!badge) return;
+            const unread = Math.max(0, msgs.length - lastSeenChatCount);
+            if (!isLiveChatOpen && unread > 0) {
+                badge.textContent = unread > 99 ? '99+' : unread;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderLiveChatMessages(scrollToBottom = false) {
+            const container = document.getElementById('liveChatMessagesList');
+            if (!container) return;
+            const msgs = getChatMessages();
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            if (isLiveChatOpen) {
+                lastSeenChatCount = msgs.length;
+            }
+            updateLiveChatUnreadBadge();
+
+            if (msgs.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!</div>`;
+                return;
+            }
+
+            container.innerHTML = msgs.map(m => {
+                const isSelf = currentUser && m.sender === currentUser.username;
+                const isMsgAdmin = m.role === 'admin';
+                const deleteBtn = isAdmin ? `
+                    <button onclick="deleteLiveChatMessage('${m.id}')" title="Xóa tin nhắn" class="text-slate-400 hover:text-rose-500 ml-1">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                ` : '';
+
+                if (isSelf) {
+                    return `
+                        <div class="flex flex-col items-end">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                ${deleteBtn}
+                                <span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span>
+                                ${isMsgAdmin ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">Admin</span>' : ''}
+                                <span class="text-[11px] font-bold text-indigo-700">${escapeHtml(m.sender)}</span>
+                            </div>
+                            <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-indigo-600 text-white text-xs sm:text-sm shadow-sm break-words">
+                                ${escapeHtml(m.text)}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="flex flex-col items-start">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="text-[11px] font-bold ${isMsgAdmin ? 'text-amber-700' : 'text-slate-700'}">${escapeHtml(m.sender)}</span>
+                            ${isMsgAdmin ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 border border-amber-200">Admin</span>' : ''}
+                            <span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span>
+                            ${deleteBtn}
+                        </div>
+                        <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-slate-800 text-xs sm:text-sm shadow-sm break-words">
+                            ${escapeHtml(m.text)}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            refreshIcons();
+            if (scrollToBottom || isLiveChatOpen) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        function handleSendLiveChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('liveChatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!currentUser) {
+                openAuthModal('login', 'Đăng nhập hoặc tạo tài khoản để tham gia trò chuyện trực tiếp!', () => {
+                    openLiveChatDrawer();
+                });
+                return;
+            }
+
+            const msgs = getChatMessages();
+            msgs.push({
+                id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                sender: currentUser.username,
+                role: currentUser.role,
+                text,
+                time: getFormattedNow()
+            });
+            if (msgs.length > 100) {
+                msgs.splice(0, msgs.length - 100);
+            }
+            saveChatMessages(msgs);
+            input.value = '';
+            renderLiveChatMessages(true);
+        }
+
+        function deleteLiveChatMessage(msgId) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const msgs = getChatMessages().filter(m => m.id !== msgId);
+            saveChatMessages(msgs);
+            renderLiveChatMessages(false);
+            showToast('Đã xóa tin nhắn.', 'info');
+        }
+
+        // ==========================================
+        // 10. ADMIN PANEL: XEM, CHỌN, CỘNG/TRỪ ĐIỂM & XÓA THÀNH VIÊN
+        // ==========================================
+        function getMemberAccountsOnly() {
+            return getUsers().filter(u => u.role !== 'admin' && u.username !== 'admin');
+        }
+
+        function refreshAdminMembersList(notify = false) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            renderAdminMembersTable();
+            if (notify) {
+                const count = getMemberAccountsOnly().length;
+                showToast(`Đang hiển thị ${count} tài khoản thành viên.`, 'info');
+            }
+        }
+
+        function renderAdminMembersTable() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const tbody = document.getElementById('adminMembersTableBody');
+            const emptyEl = document.getElementById('adminNoMembersState');
+            const query = (document.getElementById('adminMemberSearch')?.value || '').trim().toLowerCase();
+
+            const allMembers = getMemberAccountsOnly();
+            const filtered = allMembers.filter(m => !query || m.username.toLowerCase().includes(query));
+
+            Array.from(selectedMemberUsernames).forEach(uname => {
+                if (!allMembers.some(m => m.username === uname)) {
+                    selectedMemberUsernames.delete(uname);
+                }
+            });
+
+            document.getElementById('adminStatTotalMembers').textContent = allMembers.length;
+            document.getElementById('adminStatSelectedCount').textContent = selectedMemberUsernames.size;
+
+            const selectAllBox = document.getElementById('selectAllMembersCheckbox');
+            if (selectAllBox) {
+                selectAllBox.checked = filtered.length > 0 && filtered.every(m => selectedMemberUsernames.has(m.username));
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                refreshIcons();
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            tbody.innerHTML = filtered.map(member => {
+                const isChecked = selectedMemberUsernames.has(member.username);
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors ${isChecked ? 'bg-indigo-50/50' : ''}">
+                        <td class="py-3.5 px-4 text-center">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectMember('${escapeHtml(member.username)}', this.checked)"
+                                class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center uppercase shrink-0">
+                                    ${escapeHtml(member.username.charAt(0))}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-slate-900">${escapeHtml(member.username)}</div>
+                                    <div class="text-[11px] text-slate-400 md:hidden">${escapeHtml(member.createdAt)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-extrabold text-xs">
+                                <i data-lucide="coins" class="w-3.5 h-3.5 text-amber-500"></i>
+                                ${formatPoints(member.points)} điểm
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500 hidden md:table-cell">
+                            ${escapeHtml(member.createdAt)}
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openSingleMemberPointsModal('${escapeHtml(member.username)}')" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs rounded-lg transition-colors">
+                                    +/- Điểm
+                                </button>
+                                <button onclick="confirmDeleteItem('member', '${escapeHtml(member.username)}', '${escapeHtml(member.username)}')" class="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition-colors" title="Xóa tài khoản">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            refreshIcons();
+        }
+
+        function toggleSelectMember(username, checked) {
+            if (checked) {
+                selectedMemberUsernames.add(username);
+            } else {
+                selectedMemberUsernames.delete(username);
+            }
+            renderAdminMembersTable();
+        }
+
+        function toggleSelectAllMembers(checked) {
+            const query = (document.getElementById('adminMemberSearch')?.value || '').trim().toLowerCase();
+            const filtered = getMemberAccountsOnly().filter(m => !query || m.username.toLowerCase().includes(query));
+            filtered.forEach(m => {
+                if (checked) {
+                    selectedMemberUsernames.add(m.username);
+                } else {
+                    selectedMemberUsernames.delete(m.username);
+                }
+            });
+            renderAdminMembersTable();
+        }
+
+        function applyBulkPoints(mode) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            if (selectedMemberUsernames.size === 0) {
+                showToast('Vui lòng tích chọn ít nhất 1 tài khoản thành viên!', 'error');
+                return;
+            }
+            const amount = parseInt(document.getElementById('bulkPointsAmount').value, 10);
+            if (!amount || amount <= 0) {
+                showToast('Vui lòng nhập số điểm hợp lệ (> 0)!', 'error');
+                return;
+            }
+
+            const delta = mode === 'add' ? amount : -amount;
+            const users = getUsers();
+            let updatedCount = 0;
+
+            users.forEach(u => {
+                if (u.role !== 'admin' && selectedMemberUsernames.has(u.username)) {
+                    u.points = Math.max(0, u.points + delta);
+                    recordPointHistory(u, mode === 'add' ? `Admin cộng +${amount} điểm` : `Admin trừ -${amount} điểm`, delta);
+                    updatedCount++;
+                }
+            });
+
+            saveUsers(users);
+            renderAdminMembersTable();
+            showToast(`Đã ${mode === 'add' ? 'cộng' : 'trừ'} ${amount} điểm cho ${updatedCount} thành viên!`, 'success');
+        }
+
+        function confirmBulkDeleteMembers() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            if (selectedMemberUsernames.size === 0) {
+                showToast('Vui lòng tích chọn các tài khoản thành viên cần xóa!', 'error');
+                return;
+            }
+            confirmDeleteItem('bulk_members', null, `${selectedMemberUsernames.size} tài khoản thành viên đã chọn`);
+        }
+
+        function openSingleMemberPointsModal(username) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const member = getUsers().find(u => u.username === username);
+            if (!member) return;
+            editingMemberUsername = username;
+            document.getElementById('singleMemberName').textContent = member.username;
+            document.getElementById('singleMemberBalance').textContent = `${formatPoints(member.points)} điểm`;
+            const modal = document.getElementById('singleMemberPointsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeSingleMemberPointsModal() {
+            editingMemberUsername = null;
+            const modal = document.getElementById('singleMemberPointsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeSingleMemberPointChange(mode) {
+            if (!editingMemberUsername || !currentUser || currentUser.role !== 'admin') return;
+            const amount = parseInt(document.getElementById('singleMemberDeltaInput').value, 10);
+            if (!amount || amount <= 0) {
+                showToast('Vui lòng nhập số điểm lớn hơn 0!', 'error');
+                return;
+            }
+
+            const delta = mode === 'add' ? amount : -amount;
+            const users = getUsers();
+            const idx = users.findIndex(u => u.username === editingMemberUsername);
+            if (idx !== -1) {
+                users[idx].points = Math.max(0, users[idx].points + delta);
+                recordPointHistory(users[idx], mode === 'add' ? `Admin cộng +${amount} điểm` : `Admin trừ -${amount} điểm`, delta);
+                saveUsers(users);
+                renderAdminMembersTable();
+                showToast(`Đã ${mode === 'add' ? 'cộng' : 'trừ'} ${amount} điểm cho ${editingMemberUsername}!`, 'success');
+            }
+            closeSingleMemberPointsModal();
+        }
+
+        // ==========================================
+        // 11. XÓA FILE / PHẦN THƯỞNG / TÀI KHOẢN THÀNH VIÊN
+        // ==========================================
+        function confirmDeleteItem(type, id, label) {
+            deleteTarget = { type, id };
+            document.getElementById('deleteConfirmText').textContent = `Bạn có chắc muốn xóa "${label}" không?`;
+            const modal = document.getElementById('deleteConfirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshIcons();
+        }
+
+        function closeDeleteModal() {
+            const modal = document.getElementById('deleteConfirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            deleteTarget = null;
+        }
+
+        async function executeDeleteItem() {
+            if (!deleteTarget) return;
+            const { type, id } = deleteTarget;
+
+            if (type === 'file') {
+                const files = getFiles();
+                const target = files.find(f => f.id === id);
+                if (target && target.type === 'local') {
+                    await deleteBlobFromDB(id);
+                }
+                saveFiles(files.filter(f => f.id !== id));
+                renderFiles();
+                showToast('Đã xóa tệp khỏi kho.', 'info');
+            } else if (type === 'reward') {
+                saveRewards(getRewards().filter(r => r.id !== id));
+                renderRewards();
+                showToast('Đã xóa link phần thưởng.', 'info');
+            } else if (type === 'member') {
+                saveUsers(getUsers().filter(u => u.username !== id));
+                selectedMemberUsernames.delete(id);
+                renderAdminMembersTable();
+                showToast(`Đã xóa tài khoản thành viên "${id}".`, 'info');
+            } else if (type === 'bulk_members') {
+                const count = selectedMemberUsernames.size;
+                saveUsers(getUsers().filter(u => u.role === 'admin' || !selectedMemberUsernames.has(u.username)));
+                selectedMemberUsernames.clear();
+                renderAdminMembersTable();
+                showToast(`Đã xóa ${count} tài khoản thành viên.`, 'info');
+            }
+
+            closeDeleteModal();
+        }
+
+        // ==========================================
+        // 12. TIỆN ÍCH CHUNG
+        // ==========================================
+        function copyPlainText(text, successMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            temp.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(successMsg || 'Đã sao chép!', 'success');
+            } catch (e) {
+                showToast('Không thể sao chép tự động.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function formatPoints(num) {
+            return Number(num || 0).toLocaleString('vi-VN');
+        }
+
+        function detectCategoryFromFile(name, mimeType) {
+            const lower = name.toLowerCase();
+            if (mimeType && (mimeType.startsWith('image/') || mimeType.startsWith('video/'))) return 'media';
+            if (/\.(jpg|jpeg|png|gif|webp|svg|mp4|mov|avi|mkv)$/i.test(lower)) return 'media';
+            if (/\.(zip|rar|7z|tar|gz|exe|apk|dmg|iso)$/i.test(lower)) return 'archive';
+            return 'document';
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function getFormattedNow() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mo = String(now.getMonth() + 1).padStart(2, '0');
+            return `${hh}:${mm} - ${dd}/${mo}/${now.getFullYear()}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            let bgClass = 'bg-slate-900 text-white border-slate-700';
+            let iconName = 'info';
+
+            if (type === 'success') {
+                bgClass = 'bg-emerald-600 text-white border-emerald-500';
+                iconName = 'check-circle-2';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-600 text-white border-rose-500';
+                iconName = 'alert-circle';
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-medium animate-slide-in ${bgClass}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+            container.appendChild(toast);
+            refreshIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 3400);
+        }
+
+        function refreshIcons() {
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        // Đồng bộ thời gian thực giữa các tab trình duyệt
+        window.addEventListener('storage', (e) => {
+            if (e.key === STORAGE_KEYS.FILES) {
+                renderFiles();
+            } else if (e.key === STORAGE_KEYS.REWARDS) {
+                renderRewards();
+            } else if (e.key === STORAGE_KEYS.CHAT) {
+                renderLiveChatMessages(false);
+            } else if (e.key === STORAGE_KEYS.USERS && currentUser) {
+                const users = getUsers();
+                const updatedSelf = users.find(u => u.username === currentUser.username);
+                if (updatedSelf) {
+                    currentUser = normalizeUserRecord(updatedSelf);
+                    refreshPointsUI();
+                    if (currentMainTab === 'account') renderAccountTab();
+                } else if (currentUser.role !== 'admin') {
+                    handleLogout();
+                }
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await initIndexedDB();
+            initSystemData();
+            checkSavedSession();
+            refreshIcons();
+        });
+    </script>
+</body>
+</html>
